@@ -10,6 +10,8 @@ import Peluqueria from './pages/Peluqueria';
 import Musica from './pages/Musica';
 import Proyectos from './pages/Proyectos';
 import Lookbook from './pages/Lookbook';
+import SalonCaja from './pages/SalonCaja';
+import ViajesDeseos from './pages/ViajesDeseos';
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -258,9 +260,11 @@ export default function AppRoutes() {
             <Route path="cocina" element={<Cocina />} />
             <Route path="peluqueria" element={<Peluqueria />} />
             <Route path="musica" element={<Musica />} />
-            <Route path="proyectos" element={<Proyectos />} />
-            <Route path="lookbook" element={<Lookbook />} />
-          </Route>
+          <Route path="proyectos" element={<Proyectos />} />
+          <Route path="lookbook" element={<Lookbook />} />
+          <Route path="salon" element={<SalonCaja />} />
+          <Route path="viajes" element={<ViajesDeseos />} />
+        </Route>
           
           {/* Redirección por defecto */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

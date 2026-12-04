@@ -91,6 +91,8 @@ export default function Layout() {
     { path: '/musica', label: 'Música', icon: '🎵', customIcon: 'music-note' },
     { path: '/proyectos', label: 'Proyectos', icon: '📋', customIcon: 'projects-star' },
     { path: '/lookbook', label: 'Lookbook', icon: '✨', customIcon: 'lookbook-heart' },
+    { path: '/salon', label: 'Caja & Stock', icon: '💼', customIcon: 'salon-coin' },
+    { path: '/viajes', label: 'Viajes', icon: '✈️', customIcon: 'trips-star' },
   ];
 
   // Variantes de animación para transición de página (entrada desde abajo con opacidad y escala)
@@ -242,6 +244,18 @@ export default function Layout() {
                   <div className="relative">
                     <span>✨</span>
                     <div className="absolute -top-1 -right-1 text-xs">🪞</div>
+                  </div>
+                )}
+                {item.customIcon === 'salon-coin' && (
+                  <div className="relative">
+                    <span>💼</span>
+                    <div className="absolute -top-1 -right-1 text-xs">💶</div>
+                  </div>
+                )}
+                {item.customIcon === 'trips-star' && (
+                  <div className="relative">
+                    <span>✈️</span>
+                    <div className="absolute -top-1 -right-1 text-xs">💖</div>
                   </div>
                 )}
               </NavLink>

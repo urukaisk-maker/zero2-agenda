@@ -292,3 +292,50 @@ create index if not exists idx_diary_user_created on diary_entries(user_id, crea
 create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
 create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
 create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);
+
+-- salon_transactions, salon_stock, wishlist_trips
+create table if not exists salon_transactions (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  client_name text,
+  service text not null,
+  amount numeric(10,2) not null default 0,
+  payment_method text default 'Tarjeta',
+  service_date date not null default current_date,
+  notes text,
+  created_at timestamptz default now()
+);
+alter table salon_transactions enable row level security;
+create policy "Users can manage own salon_transactions" on salon_transactions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists salon_stock (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  item_name text not null,
+  brand text,
+  shade text,
+  quantity integer not null default 1,
+  min_quantity integer not null default 2,
+  unit text default 'uds',
+  created_at timestamptz default now()
+);
+alter table salon_stock enable row level security;
+create policy "Users can manage own salon_stock" on salon_stock for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists wishlist_trips (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  kind text not null default 'trip',
+  title text not null,
+  location text,
+  target_date text,
+  budget numeric(10,2) default 0,
+  saved_amount numeric(10,2) default 0,
+  status text default 'dream',
+  priority text default 'media',
+  notes text,
+  image_url text,
+  created_at timestamptz default now()
+);
+alter table wishlist_trips enable row level security;
+create policy "Users can manage own wishlist_trips" on wishlist_trips for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
