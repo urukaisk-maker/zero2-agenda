@@ -121,9 +121,9 @@
   100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
 }
 
-/* ===== CURSOR PERSONALIZADO (cuerno rosa) ===== */
+/* ===== CURSOR PERSONALIZADO (halo anime sin ocultar ratón nativo) ===== */
 .custom-cursor {
-  cursor: none;
+  cursor: auto;
 }
 
 .custom-cursor-wrapper {
