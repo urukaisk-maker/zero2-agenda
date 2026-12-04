@@ -51,19 +51,20 @@ const ANIME_MOODS = {
 const MANGA_SFX = ['✦ キラッ!', '🌸 ふわふわ!', '⚡ ドキドキ!', '✂️ シュッ!', '💖 ダーリン!', '✨ 魔法!'];
 
 const CHARACTER_QUOTES = [
-  '«¡Bienvenida a tu universo anime, Miha! Tus citas, fórmulas y música te esperan ✨»',
-  '«Hoy va a ser un día legendario en el salón. ¿Preparamos un balayage mágico? ✂️🌸»',
-  '«Recuerda: cada clienta que sale feliz suma +100 XP de estilo 💖»',
-  '«¿Sin ideas para un tono o una receta? ¡Miha IA está despierta 24/7 para ti! 🤖✨»',
-  '«Pon tu playlist lo-fi anime favorita y conquista el mundo, Darling 🎧🌙»',
-  '«¿Próxima escapada? Apúntala en Viajes & Deseos y ahorra poquito a poco ✈️🌟»',
+  '«¡Bienvenida a tu universo anime, Miha Casimiro Marín! Este mundo es un regalo hecho para ti ✨»',
+  '«Hoy va a ser un día legendario en el salón. ¿Preparamos un balayage mágico bajo luces de Tokio? ✂️🌸»',
+  '«Recuerda, Darling: cada clienta que sale sonriendo suma +100 XP de estilo y magia 💖»',
+  '«¿Sin ideas para una fórmula de tinte o una receta? ¡Miha IA está despierta 24/7 para ayudarte! 🤖✨»',
+  '«Pon tu playlist lo-fi anime favorita, coge tus tijeras estelares y brilla sin límites 🎧🌙»',
+  '«¿Próxima escapada soñada? Apúntala en Viajes & Deseos y ve tachando sueños ✈️🌟»',
 ];
 
 const VISUAL_NOVEL_TIPS = [
+  'Guiño para Miha 💖 · Agenda Miha (Miha.es) es un regalo hecho con muchísimo cariño para acompañar tu talento.',
   'Tip Anime #1 · Haz clic en cualquier parte del cielo estrellado para lanzar destellos sakura 🌸',
-  'Tip Anime #2 · Con Google puedes entrar en 1 clic y sincronizar tu Google Calendar al instante 📅',
+  'Tip Anime #2 · Con Google entras en 1 clic y sincronizas tu Google Calendar y festivos al instante 📅',
   'Tip Anime #3 · Dentro te esperan Peluquería Pro, Caja & Stock, Music Studio y Miha IA sin límites ✨',
-  'Tip Anime #4 · Cambia el mood arriba entre 🌸 Sakura Darling, ⚡ Cyber Tokyo o 🌙 Noche Estelar.',
+  'Tip Anime #4 · Toca «💌 Dedicatoria» en tu ficha de personaje para leer tu nota especial.',
 ];
 
 const APP_FEATURES = [
@@ -310,6 +311,7 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [tipIdx, setTipIdx] = useState(0);
   const [bursts, setBursts] = useState([]);
+  const [showDedication, setShowDedication] = useState(false);
 
   const mood = ANIME_MOODS[moodKey];
 
@@ -628,11 +630,18 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r ${mood.badgeBg} border border-pink-400/40 text-pink-100`}>
-                      🌸 HOJA ANIME · EDICIÓN ESPECIAL
+                      🌸 HOJA ANIME · PARA MIHA
                     </span>
-                    <span className="text-[11px] text-emerald-300 font-semibold">
-                      ✦ 10 Mundos Activos
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDedication(true);
+                        if (soundEnabled) playKawaiiChime();
+                      }}
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500/25 hover:bg-pink-500/40 border border-pink-300/60 text-pink-100 transition-all cursor-pointer animate-pulse"
+                    >
+                      💌 Dedicatoria
+                    </button>
                   </div>
 
                   <h1 className="font-anime text-3xl sm:text-4xl font-black leading-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-200 to-[#7FEFBD]">
@@ -959,6 +968,59 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
           </span>
         </footer>
       </div>
+
+      {/* Modal de dedicatoria personal para Miha */}
+      <AnimatePresence>
+        {showDedication && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowDedication(false)}
+            className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 18, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.92, y: 12, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-md w-full rounded-3xl bg-gradient-to-br from-[#1c0f33] via-[#140a26] to-[#230c2e] border-2 border-pink-400/60 p-6 shadow-[0_0_50px_rgba(244,114,182,0.35)] text-center relative"
+            >
+              <button
+                type="button"
+                onClick={() => setShowDedication(false)}
+                className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-bold cursor-pointer"
+                aria-label="Cerrar dedicatoria"
+              >
+                ✕
+              </button>
+              <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#F472B6] to-[#7FEFBD] p-[2px] shadow-lg">
+                <div className="w-full h-full rounded-[14px] bg-[#0F0A1A] flex items-center justify-center text-2xl">
+                  💌
+                </div>
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-300">
+                ミハへ · REGALO ESPECIAL
+              </span>
+              <h3 className="font-anime text-2xl font-black text-white mt-1 mb-3">
+                Para Miha Casimiro Marín 💖
+              </h3>
+              <p className="text-sm text-purple-100/90 leading-relaxed mb-4">
+                Este rincón en <strong className="text-pink-300">Miha.es</strong> está creado con todo el cariño
+                como tu propio mundo anime y estudio creativo: para tus citas, tus fórmulas de color, tu caja del salón,
+                tu música y tus viajes soñados. Que nunca te falte magia en tus manos ni brillo en tu camino, Darling ✨✂️🌸
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowDedication(false)}
+                className={`px-6 py-2.5 rounded-xl bg-gradient-to-r ${mood.buttonGrad} text-[#0F0A1A] font-extrabold text-sm shadow-lg cursor-pointer`}
+              >
+                ¡Gracias, a brillar! 🌸✨
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

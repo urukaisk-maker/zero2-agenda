@@ -93,6 +93,7 @@ export default function Layout() {
     { path: '/lookbook', label: 'Lookbook', icon: '✨', customIcon: 'lookbook-heart' },
     { path: '/salon', label: 'Caja & Stock', icon: '💼', customIcon: 'salon-coin' },
     { path: '/viajes', label: 'Viajes', icon: '✈️', customIcon: 'trips-star' },
+    { path: '/portada', label: 'Portada Anime', icon: '🌸', customIcon: 'anime-sakura' },
   ];
 
   // Variantes de animación para transición de página (entrada desde abajo con opacidad y escala)
@@ -256,6 +257,12 @@ export default function Layout() {
                   <div className="relative">
                     <span>✈️</span>
                     <div className="absolute -top-1 -right-1 text-xs">💖</div>
+                  </div>
+                )}
+                {item.customIcon === 'anime-sakura' && (
+                  <div className="relative">
+                    <span>🌸</span>
+                    <div className="absolute -top-1 -right-1 text-xs">✨</div>
                   </div>
                 )}
               </NavLink>
