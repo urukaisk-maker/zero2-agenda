@@ -1,29 +1,52 @@
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap');
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.js";
 
 /* ===== RESET Y BASE ===== */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+@layer base {
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body {
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  min-height: 100vh;
-  transition: all 0.3s ease;
-  line-height: 1.6;
+  body {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    background-color: #0F0A1A;
+    color: #e0e0e0;
+    transition: all 0.3s ease;
+    line-height: 1.6;
+  }
+
+  /* ===== TIPOGRAFÍA ===== */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Caveat', 'Dancing Script', cursive;
+    letter-spacing: 0.5px;
+  }
+
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.5rem; }
+  h4 { font-size: 1.25rem; }
+
+  /* ===== FORMULARIOS BASE ===== */
+  input, textarea, select {
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(127, 239, 189, 0.2);
+    background: rgba(255, 255, 255, 0.03);
+    color: #e0e0e0;
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-family: 'Poppins', sans-serif;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #F472B6;
+    box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.2);
+  }
 }
-
-/* ===== TIPOGRAFÍA ===== */
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Caveat', 'Dancing Script', cursive;
-  letter-spacing: 0.5px;
-}
-
-h1 { font-size: 2.5rem; }
-h2 { font-size: 2rem; }
-h3 { font-size: 1.5rem; }
-h4 { font-size: 1.25rem; }
 
 .title-miha {
   font-family: 'Caveat', cursive;
@@ -39,7 +62,7 @@ h4 { font-size: 1.25rem; }
   background: radial-gradient(circle at 20% 30%, #0F0A1A 0%, #1a0a2e 50%, #0F0A1A 100%);
   color: #e0e0e0;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 /* ===== PARTICULAS ESPACIALES ===== */
@@ -340,26 +363,7 @@ h4 { font-size: 1.25rem; }
   box-shadow: 0 0 15px rgba(244, 114, 182, 0.4);
 }
 
-/* ===== FORMULARIOS ===== */
-input, textarea, select {
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(127, 239, 189, 0.2);
-  background: rgba(255, 255, 255, 0.03);
-  color: #e0e0e0;
-  width: 100%;
-  margin-bottom: 12px;
-  font-size: 14px;
-  font-family: 'Poppins', sans-serif;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-}
-
-input:focus, textarea:focus, select:focus {
-  outline: none;
-  border-color: #F472B6;
-  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.2);
-}
+/* ===== FORMULARIOS (override helpers) ===== */
 
 /* ===== FOOTER ===== */
 .footer {
@@ -489,7 +493,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb {
-  background: linear-gradient(90, #7FEFBD 0%, #C084FC 50%, #F472B6 100%);
+  background: linear-gradient(90deg, #7FEFBD 0%, #C084FC 50%, #F472B6 100%);
   border-radius: 3px;
 }
 
@@ -933,7 +937,7 @@ input:focus, textarea:focus, select:focus {
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90, transparent, rgba(255, 255, 255, 0.1), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
   animation: shimmer 3s infinite;
 }
 
@@ -1059,7 +1063,7 @@ input:focus, textarea:focus, select:focus {
   position: absolute;
   width: 60px;
   height: 2px;
-  background: linear-gradient(90, transparent, rgba(244, 114, 182, 0.5), transparent);
+  background: linear-gradient(90deg, transparent, rgba(244, 114, 182, 0.5), transparent);
   animation: trail-move 8s linear infinite;
   border-radius: 1px;
 }
@@ -1163,7 +1167,7 @@ input:focus, textarea:focus, select:focus {
 
 .energy-fill {
   height: 100%;
-  background: linear-gradient(90, #7FEFBD 0%, #F472B6 50%, #C084FC 100%);
+  background: linear-gradient(90deg, #7FEFBD 0%, #F472B6 50%, #C084FC 100%);
   border-radius: 16px;
   position: relative;
   overflow: hidden;
@@ -1179,7 +1183,7 @@ input:focus, textarea:focus, select:focus {
   right: 0;
   bottom: 0;
   background: 
-    linear-gradient(90, transparent 0%, rgba(255, 255, 255, 0.2) 50%, transparent 100%);
+    linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.2) 50%, transparent 100%);
   animation: energy-flow 2s linear infinite;
 }
 

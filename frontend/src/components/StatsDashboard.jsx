@@ -38,7 +38,7 @@ export default function StatsDashboard({ token }) {
 
   async function fetchStats() {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/stats`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/stats`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();

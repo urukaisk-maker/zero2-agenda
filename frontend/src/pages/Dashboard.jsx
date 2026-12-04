@@ -45,7 +45,7 @@ export default function Dashboard() {
 
   // Saludo dinámico según la hora del día
   useEffect(() => {
-    const hour = today.getHours();
+    const hour = new Date().getHours();
     let greetingText;
     if (hour >= 6 && hour < 12) {
       greetingText = 'Buenos días';
@@ -55,7 +55,7 @@ export default function Dashboard() {
       greetingText = 'Buenas noches';
     }
     setGreeting(greetingText);
-  }, [today]);
+  }, []);
 
   // Frase aleatoria de Zero Two al cargar
   useEffect(() => {
@@ -66,15 +66,33 @@ export default function Dashboard() {
   // Cargar todos los datos
   useEffect(() => {
     if (user) {
-      loadTodayEvents();
-      loadLastDiaryEntry();
-      loadTodayRecipe();
+      setLoading(true);
+      Promise.all([
+        loadTodayEvents(),
+        loadLastDiaryEntry(),
+        loadTodayRecipe(),
+      ]).finally(() => setLoading(false));
+    } else {
+      setLoading(false);
     }
   }, [user]);
 
   // Cargar eventos del día actual
   const loadTodayEvents = async () => {
     if (!user) return;
+
+    if (!supabase) {
+      const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]')
+        .filter(e => e.date === todayStr);
+      setTodayEvents(localEvents);
+      setPendingCount(localEvents.filter(e => !e.completed).length);
+      const completed = localEvents.filter(e => e.completed).length;
+      const total = localEvents.length;
+      setDailyCompleted(completed);
+      setDailyTotal(total);
+      setDailyProgress(total > 0 ? Math.round((completed / total) * 100) : 0);
+      return;
+    }
 
     try {
       const { data, error } = await supabase
@@ -115,7 +133,7 @@ export default function Dashboard() {
 
   // Cargar última entrada del diario
   const loadLastDiaryEntry = async () => {
-    if (!user) return;
+    if (!user || !supabase) return;
 
     try {
       const { data, error } = await supabase
@@ -149,7 +167,7 @@ export default function Dashboard() {
 
   // Cargar receta planificada para hoy
   const loadTodayRecipe = async () => {
-    if (!user) return;
+    if (!user || !supabase) return;
 
     try {
       const todayDayName = WEEKDAY_NAMES[today.getDay() === 0 ? 6 : today.getDay() - 1];
@@ -207,12 +225,14 @@ export default function Dashboard() {
     if (!user) return;
 
     try {
-      const { error } = await supabase
-        .from('events')
-        .update({ completed: !currentStatus })
-        .eq('id', eventId);
+      if (supabase) {
+        const { error } = await supabase
+          .from('events')
+          .update({ completed: !currentStatus })
+          .eq('id', eventId);
 
-      if (error) throw error;
+        if (error) throw error;
+      }
 
       // Actualizar estado local
       const updatedEvents = todayEvents.map(e =>

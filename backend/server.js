@@ -508,4 +508,4 @@ app.get('/api/export', authenticateToken, async (req, res) => {
   } catch (error) { res.status(500).json({ error: 'Error' }); }
 });
 
-app.listen(PORT, () => console.log(`Servidor backend corriendo en puerto ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`Servidor backend corriendo en puerto ${PORT}`));

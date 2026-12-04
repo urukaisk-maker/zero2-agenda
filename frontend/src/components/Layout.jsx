@@ -140,10 +140,10 @@ export default function Layout() {
             <div key={item.path} className="relative group">
               <NavLink
                 to={item.path}
-                className={({ active }) => `
+                className={({ isActive }) => `
                   w-14 h-14 rounded-2xl flex items-center justify-center text-2xl
                   transition-all duration-300 card-hover
-                  ${active
+                  ${isActive
                     ? 'bg-gradient-to-br from-mint to-rosa text-[#0F0A1A] shadow-[0_0_15px_rgba(244,114,182,0.5)]'
                     : 'bg-[#1a1a2e]/50 text-gray-400 hover:bg-[#2a1a3e]/50 hover:text-lilac hover:shadow-[0_0_15px_rgba(192,132,252,0.3)]'
                   }
@@ -219,10 +219,10 @@ export default function Layout() {
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={({ active }) => `
+                className={({ isActive }) => `
                   flex flex-col items-center justify-center w-16 h-14 rounded-xl
                   transition-all duration-300
-                  ${active
+                  ${isActive
                     ? 'text-rosa scale-110'
                     : 'text-gray-400 hover:text-lilac hover:scale-105'
                   }

@@ -14,16 +14,25 @@ module.exports = {
         'zero-two-red': '#dc143c',
         // Colores Agenda Miha
         mint: {
+          DEFAULT: '#7FEFBD',
+          100: '#D1FAE5',
+          200: '#A7F3D0',
           300: '#7FEFBD',
           400: '#5EE6A8',
           500: '#3DD68C',
         },
         lilac: {
+          DEFAULT: '#C084FC',
+          100: '#F3E8FF',
+          200: '#E9D5FF',
           300: '#C084FC',
           400: '#A855F7',
           500: '#9333EA',
         },
         rosa: {
+          DEFAULT: '#F472B6',
+          100: '#FCE7F3',
+          200: '#FBCFE8',
           300: '#F9A8D4',
           400: '#F472B6',
           500: '#EC4899',
