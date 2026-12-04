@@ -4,14 +4,98 @@ import { useNavigate } from 'react-router-dom';
 import { useFocusMode } from '../hooks/useFocusMode.jsx';
 import IngredientMixer from './IngredientMixer';
 
-// Canciones de la playlist de lofi anime (las mismas del reproductor Spotify)
+// Canciones de la playlist de lofi anime con progresiones musicales únicas para Web Audio
 const PLAYLIST = [
-  { id: 1, title: 'Kiss of Death (Lo-fi)', artist: 'Darling in the FranXX', duration: '3:45', liked: false },
-  { id: 2, title: 'Darling Theme (Lo-fi)', artist: 'Soundtrack', duration: '4:20', liked: false },
-  { id: 3, title: 'Strelizia (Lo-fi)', artist: 'Zero Two', duration: '3:55', liked: true },
-  { id: 4, title: 'Cherry Blossom (Lo-fi)', artist: 'Miku', duration: '3:12', liked: false },
-  { id: 5, title: 'FranXX Dreams (Lo-fi)', artist: 'Hiro', duration: '4:08', liked: false },
-  { id: 6, title: 'Stardust (Lo-fi)', artist: 'Ichigo', duration: '3:33', liked: false },
+  {
+    id: 1,
+    title: 'Kiss of Death (Lo-fi)',
+    artist: 'Darling in the FranXX',
+    duration: '3:45',
+    liked: false,
+    bpm: 72,
+    chords: [
+      [185.0, 220.0, 277.18, 329.63], // F#m7
+      [146.83, 185.0, 220.0, 277.18], // Dmaj7
+      [220.0, 277.18, 329.63, 415.3], // Amaj7
+      [164.81, 207.65, 246.94, 329.63], // E
+    ],
+    melody: [554.37, 493.88, 440.0, 329.63, 440.0, 493.88, 554.37, 659.25],
+  },
+  {
+    id: 2,
+    title: 'Darling Theme (Lo-fi)',
+    artist: 'Soundtrack',
+    duration: '4:20',
+    liked: false,
+    bpm: 68,
+    chords: [
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [220.0, 261.63, 329.63, 392.0],  // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 293.66, 329.63], // G6
+    ],
+    melody: [523.25, 493.88, 440.0, 392.0, 440.0, 523.25, 659.25, 587.33],
+  },
+  {
+    id: 3,
+    title: 'Strelizia (Lo-fi)',
+    artist: 'Zero Two',
+    duration: '3:55',
+    liked: true,
+    bpm: 75,
+    chords: [
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [146.83, 185.0, 220.0, 246.94],  // D6
+    ],
+    melody: [493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 392.0, 493.88],
+  },
+  {
+    id: 4,
+    title: 'Cherry Blossom (Lo-fi)',
+    artist: 'Miku',
+    duration: '3:12',
+    liked: false,
+    bpm: 70,
+    chords: [
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [196.0, 246.94, 293.66, 349.23], // G7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [220.0, 261.63, 329.63, 392.0],  // Am7
+    ],
+    melody: [440.0, 523.25, 587.33, 523.25, 493.88, 440.0, 392.0, 329.63],
+  },
+  {
+    id: 5,
+    title: 'FranXX Dreams (Lo-fi)',
+    artist: 'Hiro',
+    duration: '4:08',
+    liked: false,
+    bpm: 66,
+    chords: [
+      [233.08, 293.66, 349.23, 440.0], // Bbmaj7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [155.56, 196.0, 233.08, 293.66], // Ebmaj7
+      [174.61, 220.0, 261.63, 293.66], // F6
+    ],
+    melody: [587.33, 523.25, 466.16, 440.0, 392.0, 440.0, 466.16, 523.25],
+  },
+  {
+    id: 6,
+    title: 'Stardust (Lo-fi)',
+    artist: 'Ichigo',
+    duration: '3:33',
+    liked: false,
+    bpm: 74,
+    chords: [
+      [220.0, 261.63, 329.63, 392.0],  // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+    ],
+    melody: [659.25, 587.33, 523.25, 493.88, 440.0, 493.88, 523.25, 587.33],
+  },
 ];
 
 // Iconos estilizados para los botones de acceso rápido
@@ -49,10 +133,153 @@ export default function FloatingControlBar() {
   const [likedTracks, setLikedTracks] = useState(new Set([3]));
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
+  const [volume, setVolume] = useState(0.35);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
+  const audioCtxRef = useRef(null);
+  const masterGainRef = useRef(null);
+  const stepTimerRef = useRef(null);
+  const stepIndexRef = useRef(0);
   const focusMode = useFocusMode();
   const navigate = useNavigate();
+
+  // Actualizar volumen maestro en tiempo real
+  useEffect(() => {
+    if (masterGainRef.current && audioCtxRef.current) {
+      masterGainRef.current.gain.setTargetAtTime(
+        volume,
+        audioCtxRef.current.currentTime,
+        0.05
+      );
+    }
+  }, [volume]);
+
+  // Motor de audio Lo-Fi con Web Audio API
+  useEffect(() => {
+    if (!isPlaying) {
+      if (stepTimerRef.current) {
+        clearInterval(stepTimerRef.current);
+        stepTimerRef.current = null;
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state === 'running') {
+        audioCtxRef.current.suspend().catch(() => {});
+      }
+      return;
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!audioCtxRef.current) {
+      const ctx = new AudioCtx();
+      const master = ctx.createGain();
+      master.gain.value = volume;
+
+      // Filtro cálido tipo Lo-Fi
+      const lofiFilter = ctx.createBiquadFilter();
+      lofiFilter.type = 'lowpass';
+      lofiFilter.frequency.value = 1350;
+      lofiFilter.Q.value = 0.7;
+
+      lofiFilter.connect(master);
+      master.connect(ctx.destination);
+
+      audioCtxRef.current = ctx;
+      masterGainRef.current = master;
+      masterGainRef.current._lofiFilter = lofiFilter;
+    }
+
+    const ctx = audioCtxRef.current;
+    const filter = masterGainRef.current._lofiFilter;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const track = PLAYLIST[currentTrack] || PLAYLIST[0];
+    const stepMs = Math.round((60 / track.bpm) * 500); // corcheas suaves
+
+    const playNote = (freq, durationSec, gainAmount, type = 'triangle', startOffset = 0) => {
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(gainAmount, now + 0.04);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      osc.connect(env);
+      env.connect(filter);
+
+      osc.start(now);
+      osc.stop(now + durationSec + 0.05);
+    };
+
+    const playSoftKick = () => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      env.gain.setValueAtTime(0.28, now);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(env);
+      env.connect(masterGainRef.current);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    };
+
+    const playSoftStep = () => {
+      const step = stepIndexRef.current;
+      const chordIdx = Math.floor(step / 4) % track.chords.length;
+
+      // Acorde cálido al inicio de cada compás (cada 4 pasos)
+      if (step % 4 === 0) {
+        const chord = track.chords[chordIdx];
+        chord.forEach((freq, idx) => {
+          playNote(freq, (stepMs * 4) / 1000, 0.075, 'sine', idx * 0.025);
+        });
+      }
+
+      // Bombo suave Lo-Fi en tiempos 0 y 2
+      if (step % 2 === 0) {
+        playSoftKick();
+      }
+
+      // Nota melódica suave
+      const melodyFreq = track.melody[step % track.melody.length];
+      if (step % 2 === 0 || step % 4 === 3) {
+        playNote(melodyFreq, (stepMs * 1.6) / 1000, 0.085, 'triangle');
+      }
+
+      stepIndexRef.current = (step + 1) % (track.chords.length * 4);
+    };
+
+    stepIndexRef.current = 0;
+    playSoftStep();
+    stepTimerRef.current = setInterval(playSoftStep, stepMs);
+
+    return () => {
+      if (stepTimerRef.current) {
+        clearInterval(stepTimerRef.current);
+        stepTimerRef.current = null;
+      }
+    };
+  }, [isPlaying, currentTrack]);
+
+  // Limpiar AudioContext al desmontar
+  useEffect(() => {
+    return () => {
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
 
   // Ocultar la barra flotante al hacer scroll hacia abajo y mostrarla al subir o volver arriba
   useEffect(() => {
@@ -207,6 +434,19 @@ export default function FloatingControlBar() {
             >
               ♥
             </motion.button>
+
+            <div className="hidden sm:flex items-center gap-1.5 ml-1" title="Volumen">
+              <span className="text-xs text-gray-400">{volume === 0 ? '🔇' : '🔊'}</span>
+              <input
+                type="range"
+                min="0"
+                max="0.8"
+                step="0.05"
+                value={volume}
+                onChange={(e) => setVolume(parseFloat(e.target.value))}
+                className="!w-16 !m-0 !p-0 accent-[#F472B6] cursor-pointer"
+              />
+            </div>
           </div>
 
           {/* Nombre de la canción actual */}
