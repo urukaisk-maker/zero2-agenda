@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useFocusMode } from '../hooks/useFocusMode.jsx';
@@ -49,8 +49,31 @@ export default function FloatingControlBar() {
   const [likedTracks, setLikedTracks] = useState(new Set([3]));
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const lastScrollY = useRef(0);
   const focusMode = useFocusMode();
   const navigate = useNavigate();
+
+  // Ocultar la barra flotante al hacer scroll hacia abajo y mostrarla al subir o volver arriba
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+
+      if (currentScrollY <= 40) {
+        setIsVisible(true);
+      } else if (currentScrollY > lastScrollY.current + 6) {
+        setIsVisible(false);
+        setShowPlaylist(false);
+      } else if (currentScrollY < lastScrollY.current - 6) {
+        setIsVisible(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const togglePlay = () => setIsPlaying(!isPlaying);
 
@@ -78,9 +101,14 @@ export default function FloatingControlBar() {
 
   return (
     <motion.div
-      className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-4"
+      className={`fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-4 ${
+        isVisible || showMixer ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
       initial={{ y: 100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+      animate={{
+        y: isVisible || showMixer ? 0 : 140,
+        opacity: isVisible || showMixer ? 1 : 0,
+      }}
       exit={{ y: 100, opacity: 0 }}
       transition={{ type: 'spring', damping: 25, stiffness: 300 }}
     >

@@ -71,7 +71,7 @@ export default function Layout() {
 
   return (
     <NotificationSystem>
-      <div className="min-h-screen flex flex-col theme-agenda-miha relative overflow-hidden">
+      <div className="min-h-screen flex flex-col theme-agenda-miha relative overflow-x-hidden">
       {/* Cursor personalizado (solo desktop) */}
       <CustomCursor />
 
