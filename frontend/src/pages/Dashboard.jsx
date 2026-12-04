@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { format, startOfWeek, eachDayOfInterval, addDays, parse, isValid, addMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useMiha } from '../components/MihaPet';
 import HabitTracker from '../components/HabitTracker';
 import AnimeList from '../components/AnimeList';
 import WellnessCenter from '../components/WellnessCenter';
@@ -27,6 +29,7 @@ const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 's�
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const miha = useMiha();
   const [greeting, setGreeting] = useState('');
   const [todayEvents, setTodayEvents] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -172,48 +175,48 @@ export default function Dashboard() {
     try {
       const todayDayName = WEEKDAY_NAMES[today.getDay() === 0 ? 6 : today.getDay() - 1];
 
-      const { data, error } = await supabase
+      const { data: rows, error } = await supabase
         .from('meal_plan')
         .select('*')
         .eq('user_id', user.id)
         .eq('day', todayDayName)
-        .maybeSingle();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
       if (error) throw error;
 
+      const data = rows?.[0];
       if (data && data.recipe_id) {
-        // Obtener detalles de la receta desde la API de Spoonacular
-        const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY || 'YOUR_API_KEY';
-        try {
-          const response = await fetch(
-            `https://api.spoonacular.com/recipes/${data.recipe_id}/information?apiKey=${apiKey}`
-          );
-          if (response.ok) {
-            const recipeData = await response.json();
-            setTodayRecipe({
-              id: recipeData.id,
-              title: recipeData.title,
-              image: recipeData.image || null,
-              readyInMinutes: recipeData.readyInMinutes,
-            });
-          } else {
-            // Fallback: usar datos básicos del meal_plan
-            setTodayRecipe({
-              id: data.recipe_id,
-              title: 'Receta planificada',
-              image: null,
-              readyInMinutes: null,
-            });
+        const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY;
+        if (apiKey && apiKey !== 'YOUR_API_KEY') {
+          try {
+            const response = await fetch(
+              `https://api.spoonacular.com/recipes/${data.recipe_id}/information?apiKey=${apiKey}`
+            );
+            if (response.ok) {
+              const recipeData = await response.json();
+              setTodayRecipe({
+                id: recipeData.id,
+                title: recipeData.title,
+                image: recipeData.image || null,
+                readyInMinutes: recipeData.readyInMinutes,
+              });
+              return;
+            }
+          } catch (apiErr) {
+            console.error('Error obteniendo detalles de receta:', apiErr);
           }
-        } catch (apiErr) {
-          console.error('Error obteniendo detalles de receta:', apiErr);
-          setTodayRecipe({
-            id: data.recipe_id,
-            title: 'Receta planificada',
-            image: null,
-            readyInMinutes: null,
-          });
         }
+
+        // Fallback limpio sin errores 401
+        setTodayRecipe({
+          id: data.recipe_id,
+          title: data.recipe_id === 716429 || data.recipe_id === 9999
+            ? 'Tortilla de patatas especial'
+            : 'Receta planificada para hoy',
+          image: null,
+          readyInMinutes: 30,
+        });
       }
     } catch (err) {
       console.error('Error cargando receta del día:', err);
@@ -276,13 +279,36 @@ export default function Dashboard() {
     <div className="max-w-6xl mx-auto p-4">
       {/* Header con saludo y frase */}
       <div className="mb-8 text-center">
-        <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#ff69b4] to-[#da70d6] drop-shadow-[0_0_10px_rgba(255,105,180,0.7)] mb-2">
-          {greeting}, Darling
+        <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#7FEFBD] via-[#C084FC] to-[#ff69b4] drop-shadow-[0_0_10px_rgba(255,105,180,0.7)] mb-2">
+          {greeting}, Miha Casimiro Marín ✨
         </h1>
         <p className="text-gray-300 text-sm">
-          {format(today, "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}
+          {format(today, "EEEE d 'de' MMMM 'de' yyyy", { locale: es })} · Hecho con amor para ti 💖
         </p>
       </div>
+
+      {/* Acceso rápido a Peluquería Profesional */}
+      <Link
+        to="/peluqueria"
+        className="block mb-6 bg-gradient-to-r from-[#2a1a3e]/80 via-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-[#F472B6]/40 hover:border-[#7FEFBD]/60 rounded-xl p-4 transition-all card-hover"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">✂️</span>
+            <div>
+              <h2 className="text-lg font-bold text-[#F472B6]">
+                Estudio de Peluquería Profesional · Miha
+              </h2>
+              <p className="text-xs text-gray-300">
+                Consulta productos e INCI gratis, enciclopedia capilar, colorimetría y fichas de clientas
+              </p>
+            </div>
+          </div>
+          <span className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#7FEFBD] to-[#F472B6] text-[#0F0A1A] text-sm font-bold">
+            Abrir Salón →
+          </span>
+        </div>
+      </Link>
 
       {/* Frase de Zero Two */}
       <div className="bg-gradient-to-r from-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-[#ff69b4]/30 rounded-xl p-4 mb-6 text-center">
@@ -499,12 +525,12 @@ export default function Dashboard() {
 
       {/* Centro de Bienestar */}
       <div className="bg-gradient-to-br from-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-mint/50 rounded-xl p-6 mb-8">
-        <WellnessCenter user={user} />
+        <WellnessCenter user={user} miha={miha} />
       </div>
 
       {/* Klaxo-coins - Finanzas personales */}
       <div className="bg-gradient-to-br from-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-rosa/50 rounded-xl p-6 mb-8">
-        <KlaxoCoins user={user} />
+        <KlaxoCoins user={user} miha={miha} />
       </div>
     </div>
   );

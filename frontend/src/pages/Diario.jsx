@@ -98,17 +98,21 @@ export default function Diario() {
 
   // Función para cargar entrada de Supabase
   const loadEntry = async () => {
-    if (!user) return;
+    if (!user || !supabase) return;
     setIsLoading(true);
     try {
       const dateStr = format(selectedDate, 'yyyy-MM-dd');
-      const { data, error } = await supabase
+      const { data: rows, error } = await supabase
         .from('diary_entries')
         .select('*')
         .eq('user_id', user.id)
         .eq('date', dateStr)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
+      if (error) throw error;
+
+      const data = rows?.[0] || null;
       if (data) {
         setCurrentEntry(data);
         setEntryContent(data.content || '');

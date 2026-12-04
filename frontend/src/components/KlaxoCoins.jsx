@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, parseISO, getMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
+import { useMiha } from './MihaPet';
 
 // Categorías con iconos de Miha
 const CATEGORIES = [
@@ -27,7 +28,9 @@ const SPECIAL_BACKGROUNDS = [
 // PIN de seguridad adicional
 const FINANCE_PIN = '0407';
 
-export default function KlaxoCoins({ user, miha }) {
+export default function KlaxoCoins({ user, miha: propMiha }) {
+  const internalMiha = useMiha();
+  const miha = propMiha || internalMiha;
   const [transactions, setTransactions] = useState([]);
   const [goals, setGoals] = useState([]);
   const [showAddTransaction, setShowAddTransaction] = useState(false);

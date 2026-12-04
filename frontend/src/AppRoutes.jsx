@@ -6,6 +6,7 @@ import Diario from './pages/Diario';
 import Agenda from './pages/Agenda';
 import Cocina from './pages/Cocina';
 import Dashboard from './pages/Dashboard';
+import Peluqueria from './pages/Peluqueria';
 
 // Componente para proteger rutas privadas
 function PrivateRoute({ children }) {
@@ -103,6 +104,9 @@ function Login() {
           <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#ff69b4] to-[#da70d6] drop-shadow-[0_0_10px_rgba(255,105,180,0.7)]">
             Agenda Miha
           </h1>
+          <p className="text-xs text-[#7FEFBD] mt-1">
+            Para Miha Casimiro Marín 💖
+          </p>
           <p className="text-gray-300 mt-2">
             {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
           </p>
@@ -185,7 +189,7 @@ function Login() {
 
 export default function AppRoutes() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         {/* Ruta de login */}
         <Route path="/login" element={<Login />} />
@@ -201,6 +205,7 @@ export default function AppRoutes() {
           <Route path="diario" element={<Diario />} />
           <Route path="agenda" element={<Agenda />} />
           <Route path="cocina" element={<Cocina />} />
+          <Route path="peluqueria" element={<Peluqueria />} />
         </Route>
         
         {/* Redirección por defecto */}

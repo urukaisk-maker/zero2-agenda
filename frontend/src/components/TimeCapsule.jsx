@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO, isBefore, isToday, differenceInDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
+import { useMiha } from './MihaPet';
 
 // Mensajes de Miha para las cápsulas
 const MIHA_MESSAGES = [
@@ -59,7 +60,9 @@ const getTimeRemaining = (unlockDate) => {
   return `${diffMinutes}m`;
 };
 
-export default function TimeCapsule({ user, miha }) {
+export default function TimeCapsule({ user, miha: propMiha }) {
+  const internalMiha = useMiha();
+  const miha = propMiha || internalMiha;
   const [capsules, setCapsules] = useState([]);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [capsuleContent, setCapsuleContent] = useState('');

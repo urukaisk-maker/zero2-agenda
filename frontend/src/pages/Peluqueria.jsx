@@ -1,0 +1,809 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { useAuth } from '../contexts/AuthContext';
+import MihaPet, { useMiha } from '../components/MihaPet';
+
+const QUICK_PRODUCT_QUERIES = [
+  { label: 'Champú', query: 'champu cabello' },
+  { label: 'Mascarilla', query: 'mascarilla capilar' },
+  { label: 'Keratina', query: 'keratina' },
+  { label: 'Tinte', query: 'tinte cabello' },
+  { label: 'Aceite de Argán', query: 'aceite argan cabello' },
+  { label: 'Acondicionador', query: 'acondicionador' },
+  { label: 'Protector Térmico', query: 'protector termico cabello' },
+];
+
+const QUICK_WIKI_TOPICS = [
+  'Colorimetría',
+  'Balayage',
+  'Queratina',
+  'Decoloración',
+  'Tricología',
+  'Tinte',
+  'Cabello',
+  'Alisado',
+];
+
+const TONE_LEVELS = [
+  { level: 1, name: 'Negro', undertone: 'Rojo intenso' },
+  { level: 2, name: 'Moreno', undertone: 'Rojo' },
+  { level: 3, name: 'Castaño oscuro', undertone: 'Rojo' },
+  { level: 4, name: 'Castaño medio', undertone: 'Rojo - Naranja' },
+  { level: 5, name: 'Castaño claro', undertone: 'Naranja - Rojo' },
+  { level: 6, name: 'Rubio oscuro', undertone: 'Naranja' },
+  { level: 7, name: 'Rubio medio', undertone: 'Naranja - Amarillo' },
+  { level: 8, name: 'Rubio claro', undertone: 'Amarillo' },
+  { level: 9, name: 'Rubio muy claro', undertone: 'Amarillo pálido' },
+  { level: 10, name: 'Rubio platino', undertone: 'Amarillo muy pálido' },
+];
+
+const NEUTRALIZATION_GUIDE = {
+  amarillo: {
+    label: 'Amarillo / Dorado (.3)',
+    color: 'bg-yellow-400',
+    neutralizer: 'Violeta / Iridiscente (.2)',
+    tip: 'Usa matiz .2 (ej. 9.2 o 10.21) con 10 vol sobre cabello húmedo de 5 a 15 min controlando visualmente.',
+  },
+  naranja: {
+    label: 'Naranja / Cobrizo (.4)',
+    color: 'bg-orange-400',
+    neutralizer: 'Azul / Ceniza (.1)',
+    tip: 'Neutraliza con base ceniza .1 (ej. 7.1 u 8.1). Ideal para alturas 6-7 con fondo cálido.',
+  },
+  rojo: {
+    label: 'Rojo / Caoba (.6)',
+    color: 'bg-red-500',
+    neutralizer: 'Verde / Mate (.7)',
+    tip: 'Matiza con reflejo verde/mate .7 o mezcla corrector verde en fórmulas de castaños.',
+  },
+  verde: {
+    label: 'Verdoso / Mate (.7)',
+    color: 'bg-emerald-400',
+    neutralizer: 'Rojo / Caoba (.6 o .5)',
+    tip: 'Aplica una pre-pigmentación o matiz cálido suave (.35 / .6) para devolver calidez natural.',
+  },
+};
+
+const OXIDANT_GUIDE = [
+  { vol: '10 Vol (3%)', use: 'Matizar, oscurecer, baño de color o tono sobre tono', time: '15 - 25 min' },
+  { vol: '20 Vol (6%)', use: 'Cobertura de canas (100%) y aclarar 1 a 2 tonos', time: '30 - 35 min' },
+  { vol: '30 Vol (9%)', use: 'Aclarar de 2 a 3 tonos en bases naturales', time: '35 - 40 min' },
+  { vol: '40 Vol (12%)', use: 'Superaclarantes (3 a 4 tonos). Evitar en cuero cabelludo sensible', time: '40 - 45 min' },
+];
+
+function analyzeIngredients(text = '') {
+  const lower = text.toLowerCase();
+  const badges = [];
+  if (lower.includes('keratin') || lower.includes('hydrolyzed')) {
+    badges.push({ label: 'Proteína / Keratina', tone: 'bg-mint/20 text-mint border-mint/40' });
+  }
+  if (lower.includes('panthenol')) {
+    badges.push({ label: 'Pantenol (B5)', tone: 'bg-mint/20 text-mint border-mint/40' });
+  }
+  if (lower.includes('argania') || lower.includes('cocos') || lower.includes('oil')) {
+    badges.push({ label: 'Aceites nutritivos', tone: 'bg-lilac/20 text-lilac border-lilac/40' });
+  }
+  if (lower.includes('sodium laureth sulfate') || lower.includes('sodium lauryl sulfate')) {
+    badges.push({ label: 'Contiene sulfatos (SLS/SLES)', tone: 'bg-amber-500/20 text-amber-300 border-amber-400/40' });
+  } else if (lower.length > 20) {
+    badges.push({ label: 'Sin SLS/SLES detectados', tone: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' });
+  }
+  if (lower.includes('dimethicone') || lower.includes('cyclopentasiloxane')) {
+    badges.push({ label: 'Siliconas protectoras', tone: 'bg-rosa/20 text-rosa border-rosa/40' });
+  }
+  return badges;
+}
+
+export default function Peluqueria() {
+  const { user } = useAuth();
+  const miha = useMiha();
+  const [activeTab, setActiveTab] = useState('products'); // 'products' | 'encyclopedia' | 'colorimetry'
+
+  // Estado Open Beauty Facts
+  const [productQuery, setProductQuery] = useState('mascarilla capilar');
+  const [products, setProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [productError, setProductError] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  // Estado Wikipedia ES
+  const [wikiQuery, setWikiQuery] = useState('Colorimetría');
+  const [wikiResults, setWikiResults] = useState([]);
+  const [wikiSummary, setWikiSummary] = useState(null);
+  const [loadingWiki, setLoadingWiki] = useState(false);
+  const [wikiError, setWikiError] = useState('');
+
+  // Estado Colorimetría
+  const [selectedTone, setSelectedTone] = useState(7);
+  const [unwantedTone, setUnwantedTone] = useState('amarillo');
+  const [selectedOxidant, setSelectedOxidant] = useState(1);
+
+  // Estado Fichas de Clientas
+  const storageKey = `miha_salon_clients_${user?.id || 'default'}`;
+  const [clients, setClients] = useState([]);
+  const [clientFilter, setClientFilter] = useState('');
+  const [newClient, setNewClient] = useState({
+    name: '',
+    service: 'Color + Matiz',
+    formula: '',
+    oxidant: '20 Vol · 35 min',
+    porosity: 'Media',
+    notes: '',
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        setClients(JSON.parse(saved));
+      }
+    } catch {
+      setClients([]);
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    searchProducts('mascarilla capilar');
+    searchWikipedia('Colorimetría');
+  }, []);
+
+  // 1. Consulta gratuita Open Beauty Facts
+  const searchProducts = async (customQuery) => {
+    const q = (customQuery ?? productQuery).trim();
+    if (!q) return;
+    if (customQuery !== undefined) setProductQuery(customQuery);
+    setLoadingProducts(true);
+    setProductError('');
+    miha.setHappy(`Consultando productos para "${q}" ✨`);
+
+    try {
+      const url = `https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Error consultando Open Beauty Facts');
+      const data = await res.json();
+      const valid = (data.products || []).filter(
+        (p) => p.product_name || p.product_name_es || p.brands
+      );
+      setProducts(valid);
+      if (valid.length === 0) {
+        setProductError('No se encontraron productos con ese término. Prueba con otro nombre o marca.');
+      }
+    } catch (err) {
+      console.error(err);
+      setProductError('No se pudo conectar ahora mismo con Open Beauty Facts.');
+    } finally {
+      setLoadingProducts(false);
+    }
+  };
+
+  // 2. Consulta gratuita Wikipedia ES
+  const loadWikiSummary = async (title) => {
+    try {
+      const res = await fetch(
+        `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
+      );
+      if (res.ok) {
+        const summary = await res.json();
+        setWikiSummary(summary);
+      }
+    } catch (err) {
+      console.error('Error cargando resumen de Wikipedia:', err);
+    }
+  };
+
+  const searchWikipedia = async (customTopic) => {
+    const q = (customTopic ?? wikiQuery).trim();
+    if (!q) return;
+    if (customTopic !== undefined) setWikiQuery(customTopic);
+    setLoadingWiki(true);
+    setWikiError('');
+
+    try {
+      const url = `https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&origin=*&srlimit=8`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Error consultando Wikipedia');
+      const data = await res.json();
+      const hits = data?.query?.search || [];
+      setWikiResults(hits);
+      if (hits.length > 0) {
+        await loadWikiSummary(hits[0].title);
+      } else {
+        setWikiSummary(null);
+        setWikiError('No se encontraron artículos técnicos para esa búsqueda.');
+      }
+    } catch (err) {
+      console.error(err);
+      setWikiError('No se pudo consultar la enciclopedia en este momento.');
+    } finally {
+      setLoadingWiki(false);
+    }
+  };
+
+  // 3. Guardar ficha de clienta
+  const saveClientRecord = (e) => {
+    e.preventDefault();
+    if (!newClient.name.trim() || !newClient.formula.trim()) return;
+    const entry = {
+      id: Date.now().toString(),
+      ...newClient,
+      date: format(new Date(), 'dd/MM/yyyy', { locale: es }),
+    };
+    const updated = [entry, ...clients];
+    setClients(updated);
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    setNewClient({
+      name: '',
+      service: 'Color + Matiz',
+      formula: '',
+      oxidant: '20 Vol · 35 min',
+      porosity: 'Media',
+      notes: '',
+    });
+    miha.setHappy(`¡Ficha de ${entry.name} guardada en tu salón! ✂️💖`);
+  };
+
+  const deleteClientRecord = (id) => {
+    const updated = clients.filter((c) => c.id !== id);
+    setClients(updated);
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  };
+
+  const filteredClients = clients.filter(
+    (c) =>
+      c.name.toLowerCase().includes(clientFilter.toLowerCase()) ||
+      c.formula.toLowerCase().includes(clientFilter.toLowerCase()) ||
+      c.service.toLowerCase().includes(clientFilter.toLowerCase())
+  );
+
+  const toneInfo = TONE_LEVELS.find((t) => t.level === selectedTone) || TONE_LEVELS[6];
+  const neutralInfo = NEUTRALIZATION_GUIDE[unwantedTone];
+
+  return (
+    <div className="max-w-6xl mx-auto p-4 pb-24">
+      {/* Cabecera dedicada a Miha Casimiro Marín */}
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6 bg-gradient-to-r from-[#1a1a2e]/85 via-[#2a1a3e]/85 to-[#1a1a2e]/85 border border-rosa/40 rounded-2xl p-6">
+        <div className="text-center md:text-left">
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-rosa/20 text-rosa border border-rosa/40 mb-2">
+            ✂️ Espacio Profesional · Miha Casimiro Marín
+          </span>
+          <h1 className="text-3xl md:text-4xl font-bold title-miha">
+            Estudio de Peluquería Miha
+          </h1>
+          <p className="text-gray-300 text-sm mt-1">
+            Consulta gratuita de productos e ingredientes INCI, guía técnica capilar, colorimetría y fórmulas de clientas.
+          </p>
+        </div>
+        <div className="shrink-0">
+          <MihaPet mood={miha.mood} showMessage={true} customMessage={miha.message} />
+        </div>
+      </div>
+
+      {/* Pestañas principales */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <button
+          onClick={() => setActiveTab('products')}
+          className={`px-5 py-3 rounded-xl font-semibold text-sm transition-all ${
+            activeTab === 'products'
+              ? 'bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] shadow-[0_0_15px_rgba(244,114,182,0.4)]'
+              : 'bg-[#1a1a2e]/80 text-gray-300 border border-lilac/30 hover:border-mint/50'
+          }`}
+        >
+          🧴 Productos & INCI (Open Beauty Facts)
+        </button>
+        <button
+          onClick={() => setActiveTab('encyclopedia')}
+          className={`px-5 py-3 rounded-xl font-semibold text-sm transition-all ${
+            activeTab === 'encyclopedia'
+              ? 'bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] shadow-[0_0_15px_rgba(244,114,182,0.4)]'
+              : 'bg-[#1a1a2e]/80 text-gray-300 border border-lilac/30 hover:border-mint/50'
+          }`}
+        >
+          📖 Enciclopedia Capilar (Wikipedia ES)
+        </button>
+        <button
+          onClick={() => setActiveTab('colorimetry')}
+          className={`px-5 py-3 rounded-xl font-semibold text-sm transition-all ${
+            activeTab === 'colorimetry'
+              ? 'bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] shadow-[0_0_15px_rgba(244,114,182,0.4)]'
+              : 'bg-[#1a1a2e]/80 text-gray-300 border border-lilac/30 hover:border-mint/50'
+          }`}
+        >
+          🎨 Colorimetría & Fichas de Clientas
+        </button>
+      </div>
+
+      {/* TAB 1: OPEN BEAUTY FACTS */}
+      {activeTab === 'products' && (
+        <div className="space-y-6">
+          <div className="bg-[#1a1a2e]/80 border border-mint/30 rounded-2xl p-5">
+            <h2 className="text-xl font-bold text-mint mb-3">
+              🔍 Buscador gratuito de cosmética capilar e INCI
+            </h2>
+            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+              <input
+                type="text"
+                value={productQuery}
+                onChange={(e) => setProductQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && searchProducts()}
+                placeholder="Ej. champú keratina, mascarilla hidratante, Olaplex, Garnier..."
+                className="!mb-0 flex-1 px-4 py-3 rounded-xl bg-[#0F0A1A] border border-lilac/40 text-white"
+              />
+              <button
+                onClick={() => searchProducts()}
+                disabled={loadingProducts}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold hover:opacity-95 transition-all disabled:opacity-50"
+              >
+                {loadingProducts ? 'Buscando...' : 'Consultar API'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {QUICK_PRODUCT_QUERIES.map((item) => (
+                <button
+                  key={item.query}
+                  onClick={() => searchProducts(item.query)}
+                  className="px-3 py-1.5 rounded-full text-xs bg-[#0F0A1A]/80 border border-lilac/30 text-gray-200 hover:border-rosa hover:text-rosa transition-all"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {productError && (
+            <div className="bg-amber-500/15 border border-amber-400/40 text-amber-200 px-4 py-3 rounded-xl text-sm">
+              {productError}
+            </div>
+          )}
+
+          {loadingProducts ? (
+            <div className="text-center py-12 text-gray-300">
+              <div className="w-10 h-10 border-4 border-rosa border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              Consultando base de datos Open Beauty Facts...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {products.map((product, idx) => {
+                const name = product.product_name_es || product.product_name || 'Producto capilar';
+                const ingredients = product.ingredients_text_es || product.ingredients_text || '';
+                const badges = analyzeIngredients(ingredients);
+
+                return (
+                  <motion.div
+                    key={product.code || idx}
+                    whileHover={{ y: -4 }}
+                    onClick={() => setSelectedProduct(product)}
+                    className="bg-[#1a1a2e]/80 border border-lilac/30 hover:border-rosa/60 rounded-2xl p-4 cursor-pointer transition-all flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex gap-3 items-start mb-3">
+                        {product.image_front_small_url || product.image_url ? (
+                          <img
+                            src={product.image_front_small_url || product.image_url}
+                            alt={name}
+                            className="w-16 h-16 object-cover rounded-xl bg-white/10 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-lilac/30 to-rosa/30 flex items-center justify-center text-2xl shrink-0">
+                            🧴
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs text-mint font-semibold truncate">
+                            {product.brands || 'Marca profesional'}
+                          </p>
+                          <h3 className="text-base font-bold text-white line-clamp-2 leading-snug">
+                            {name}
+                          </h3>
+                          {product.quantity && (
+                            <p className="text-xs text-gray-400 mt-0.5">{product.quantity}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {badges.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {badges.slice(0, 3).map((b, i) => (
+                            <span
+                              key={i}
+                              className={`text-[11px] px-2 py-0.5 rounded-full border ${b.tone}`}
+                            >
+                              {b.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="text-xs text-rosa font-medium flex items-center justify-between pt-2 border-t border-white/10">
+                      <span>{ingredients ? 'Ver INCI completo' : 'Ver ficha'}</span>
+                      <span>→</span>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: ENCICLOPEDIA WIKIPEDIA ES */}
+      {activeTab === 'encyclopedia' && (
+        <div className="space-y-6">
+          <div className="bg-[#1a1a2e]/80 border border-lilac/30 rounded-2xl p-5">
+            <h2 className="text-xl font-bold text-lilac mb-3">
+              📖 Consulta técnica de peluquería y tricología (Wikipedia ES)
+            </h2>
+            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+              <input
+                type="text"
+                value={wikiQuery}
+                onChange={(e) => setWikiQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && searchWikipedia()}
+                placeholder="Ej. Colorimetría, Balayage, Queratina, Decoloración..."
+                className="!mb-0 flex-1 px-4 py-3 rounded-xl bg-[#0F0A1A] border border-lilac/40 text-white"
+              />
+              <button
+                onClick={() => searchWikipedia()}
+                disabled={loadingWiki}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-lilac to-rosa text-[#0F0A1A] font-bold hover:opacity-95 transition-all disabled:opacity-50"
+              >
+                {loadingWiki ? 'Consultando...' : 'Buscar'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {QUICK_WIKI_TOPICS.map((topic) => (
+                <button
+                  key={topic}
+                  onClick={() => searchWikipedia(topic)}
+                  className="px-3 py-1.5 rounded-full text-xs bg-[#0F0A1A]/80 border border-mint/30 text-gray-200 hover:border-mint hover:text-mint transition-all"
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {wikiError && (
+            <div className="bg-amber-500/15 border border-amber-400/40 text-amber-200 px-4 py-3 rounded-xl text-sm">
+              {wikiError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="bg-[#1a1a2e]/80 border border-lilac/30 rounded-2xl p-4 space-y-2">
+              <h3 className="text-base font-bold text-mint mb-2">Resultados</h3>
+              {wikiResults.map((hit) => (
+                <button
+                  key={hit.pageid}
+                  onClick={() => loadWikiSummary(hit.title)}
+                  className={`w-full text-left p-3 rounded-xl border transition-all ${
+                    wikiSummary?.title === hit.title
+                      ? 'bg-rosa/20 border-rosa text-white'
+                      : 'bg-[#0F0A1A]/60 border-white/10 text-gray-300 hover:border-lilac/50'
+                  }`}
+                >
+                  <div className="font-semibold text-sm">{hit.title}</div>
+                  <div
+                    className="text-xs text-gray-400 line-clamp-2 mt-1"
+                    dangerouslySetInnerHTML={{ __html: hit.snippet }}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="lg:col-span-2 bg-[#1a1a2e]/80 border border-mint/30 rounded-2xl p-6">
+              {wikiSummary ? (
+                <div>
+                  <div className="flex flex-col sm:flex-row gap-4 items-start mb-4">
+                    {wikiSummary.thumbnail?.source && (
+                      <img
+                        src={wikiSummary.thumbnail.source}
+                        alt={wikiSummary.title}
+                        className="w-28 h-28 object-cover rounded-xl border border-lilac/40 shrink-0"
+                      />
+                    )}
+                    <div>
+                      <h3 className="text-2xl font-bold text-rosa">{wikiSummary.title}</h3>
+                      {wikiSummary.description && (
+                        <p className="text-xs text-mint mt-1 uppercase tracking-wide">
+                          {wikiSummary.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-gray-200 text-sm leading-relaxed mb-5">
+                    {wikiSummary.extract}
+                  </p>
+                  {wikiSummary.content_urls?.desktop?.page && (
+                    <a
+                      href={wikiSummary.content_urls.desktop.page}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-mint to-lilac text-[#0F0A1A] text-sm font-bold"
+                    >
+                      Leer artículo completo en Wikipedia ↗
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <p className="text-gray-400 text-sm">
+                  Selecciona un tema o busca un concepto técnico de peluquería.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: COLORIMETRÍA Y FICHAS DE CLIENTAS */}
+      {activeTab === 'colorimetry' && (
+        <div className="space-y-6">
+          {/* Calculadora / Guía rápida de Colorimetría */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-[#1a1a2e]/80 border border-rosa/40 rounded-2xl p-5">
+              <h2 className="text-xl font-bold text-rosa mb-4">
+                🎨 Estrella de Colorimetría & Neutralización
+              </h2>
+
+              <label className="block text-xs text-gray-300 mb-1">
+                1. Altura de tono / fondo de aclaración ({selectedTone})
+              </label>
+              <select
+                value={selectedTone}
+                onChange={(e) => setSelectedTone(Number(e.target.value))}
+                className="px-3 py-2 rounded-xl bg-[#0F0A1A] border border-lilac/40 text-white"
+              >
+                {TONE_LEVELS.map((t) => (
+                  <option key={t.level} value={t.level}>
+                    Altura {t.level} — {t.name}
+                  </option>
+                ))}
+              </select>
+
+              <div className="p-3 rounded-xl bg-[#0F0A1A]/70 border border-mint/30 mb-4 text-sm">
+                <span className="text-gray-400">Fondo de aclaración habitual: </span>
+                <span className="text-mint font-semibold">{toneInfo.undertone}</span>
+              </div>
+
+              <label className="block text-xs text-gray-300 mb-2">
+                2. Reflejo no deseado a neutralizar
+              </label>
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                {Object.entries(NEUTRALIZATION_GUIDE).map(([key, item]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setUnwantedTone(key)}
+                    className={`p-2.5 rounded-xl border text-left text-xs flex items-center gap-2 transition-all ${
+                      unwantedTone === key
+                        ? 'border-rosa bg-rosa/20 text-white'
+                        : 'border-white/10 bg-[#0F0A1A]/60 text-gray-300'
+                    }`}
+                  >
+                    <span className={`w-3 h-3 rounded-full shrink-0 ${item.color}`}></span>
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-4 rounded-xl bg-gradient-to-br from-[#2a1a3e] to-[#0F0A1A] border border-rosa/40">
+                <p className="text-xs text-rosa font-semibold mb-1">Neutralizador recomendado:</p>
+                <p className="text-lg font-bold text-white mb-1">{neutralInfo.neutralizer}</p>
+                <p className="text-xs text-gray-300">{neutralInfo.tip}</p>
+              </div>
+            </div>
+
+            {/* Guía de Oxidantes */}
+            <div className="bg-[#1a1a2e]/80 border border-mint/30 rounded-2xl p-5">
+              <h2 className="text-xl font-bold text-mint mb-4">
+                ⚗️ Guía de Oxidantes (Peróxido)
+              </h2>
+              <div className="space-y-2.5">
+                {OXIDANT_GUIDE.map((ox, idx) => (
+                  <button
+                    key={ox.vol}
+                    type="button"
+                    onClick={() => setSelectedOxidant(idx)}
+                    className={`w-full text-left p-3 rounded-xl border transition-all ${
+                      selectedOxidant === idx
+                        ? 'border-mint bg-mint/15 text-white'
+                        : 'border-white/10 bg-[#0F0A1A]/60 text-gray-300'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-sm text-mint">{ox.vol}</span>
+                      <span className="text-xs text-rosa font-semibold">⏱ {ox.time}</span>
+                    </div>
+                    <p className="text-xs text-gray-300 mt-1">{ox.use}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Fichero de Clientas y Fórmulas */}
+          <div className="bg-[#1a1a2e]/80 border border-lilac/40 rounded-2xl p-5">
+            <h2 className="text-xl font-bold text-lilac mb-4">
+              📒 Fichas de Clientas & Fórmulas de Salón
+            </h2>
+
+            <form onSubmit={saveClientRecord} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+              <input
+                type="text"
+                placeholder="Nombre de la clienta *"
+                value={newClient.name}
+                onChange={(e) => setNewClient({ ...newClient, name: e.target.value })}
+                required
+                className="!mb-0"
+              />
+              <input
+                type="text"
+                placeholder="Servicio (ej. Balayage, Raíz + Matiz)"
+                value={newClient.service}
+                onChange={(e) => setNewClient({ ...newClient, service: e.target.value })}
+                className="!mb-0"
+              />
+              <input
+                type="text"
+                placeholder="Oxidante y tiempo (ej. 20 Vol · 35 min)"
+                value={newClient.oxidant}
+                onChange={(e) => setNewClient({ ...newClient, oxidant: e.target.value })}
+                className="!mb-0"
+              />
+              <input
+                type="text"
+                placeholder="Fórmula aplicada * (ej. 30g 7.1 + 30g 7.0)"
+                value={newClient.formula}
+                onChange={(e) => setNewClient({ ...newClient, formula: e.target.value })}
+                required
+                className="!mb-0 md:col-span-2"
+              />
+              <select
+                value={newClient.porosity}
+                onChange={(e) => setNewClient({ ...newClient, porosity: e.target.value })}
+                className="!mb-0"
+              >
+                <option value="Baja">Porosidad Baja</option>
+                <option value="Media">Porosidad Media</option>
+                <option value="Alta">Porosidad Alta</option>
+              </select>
+              <input
+                type="text"
+                placeholder="Diagnóstico / notas (ej. Canas 40%, medios sensibilizados)"
+                value={newClient.notes}
+                onChange={(e) => setNewClient({ ...newClient, notes: e.target.value })}
+                className="!mb-0 md:col-span-2"
+              />
+              <button
+                type="submit"
+                className="px-4 py-3 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold hover:opacity-95 transition-all"
+              >
+                + Guardar Ficha
+              </button>
+            </form>
+
+            <input
+              type="text"
+              placeholder="Buscar clienta o fórmula guardada..."
+              value={clientFilter}
+              onChange={(e) => setClientFilter(e.target.value)}
+              className="mb-4"
+            />
+
+            {filteredClients.length === 0 ? (
+              <p className="text-sm text-gray-400 text-center py-6">
+                Aún no hay fichas guardadas. Añade arriba la primera fórmula de tu salón ✂️✨
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredClients.map((client) => (
+                  <div
+                    key={client.id}
+                    className="p-4 rounded-xl bg-[#0F0A1A]/75 border border-lilac/30 flex justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-lg font-bold text-white">{client.name}</h3>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-rosa/20 text-rosa">
+                          {client.service}
+                        </span>
+                        <span className="text-xs text-gray-400">{client.date}</span>
+                      </div>
+                      <p className="text-sm text-mint font-semibold mt-1">
+                        Fórmula: {client.formula}
+                      </p>
+                      <p className="text-xs text-gray-300 mt-1">
+                        {client.oxidant} · Porosidad {client.porosity}
+                      </p>
+                      {client.notes && (
+                        <p className="text-xs text-gray-400 mt-1 italic">{client.notes}</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => deleteClientRecord(client.id)}
+                      className="text-xs text-red-400 hover:text-red-300 self-start px-2 py-1"
+                      title="Eliminar ficha"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de detalle de producto Open Beauty Facts */}
+      <AnimatePresence>
+        {selectedProduct && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setSelectedProduct(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#1a1a2e] border-2 border-rosa/50 rounded-2xl p-6 max-w-xl w-full max-h-[85vh] overflow-y-auto"
+            >
+              <div className="flex justify-between items-start gap-4 mb-4">
+                <div>
+                  <p className="text-xs text-mint font-semibold">
+                    {selectedProduct.brands || 'Producto capilar'}
+                  </p>
+                  <h3 className="text-2xl font-bold text-white">
+                    {selectedProduct.product_name_es || selectedProduct.product_name || 'Sin nombre'}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setSelectedProduct(null)}
+                  className="text-gray-400 hover:text-white text-xl"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {(selectedProduct.image_url || selectedProduct.image_front_small_url) && (
+                <img
+                  src={selectedProduct.image_url || selectedProduct.image_front_small_url}
+                  alt={selectedProduct.product_name || 'Producto'}
+                  className="w-40 h-40 object-contain mx-auto mb-4 rounded-xl bg-white/5 p-2"
+                />
+              )}
+
+              <div className="space-y-3 text-sm">
+                {selectedProduct.quantity && (
+                  <p className="text-gray-300">
+                    <strong className="text-lilac">Formato:</strong> {selectedProduct.quantity}
+                  </p>
+                )}
+                {selectedProduct.categories && (
+                  <p className="text-gray-300">
+                    <strong className="text-lilac">Categorías:</strong> {selectedProduct.categories}
+                  </p>
+                )}
+                <div>
+                  <strong className="text-mint block mb-1">Ingredientes / INCI:</strong>
+                  <p className="text-xs text-gray-200 bg-[#0F0A1A] p-3 rounded-xl border border-white/10 leading-relaxed">
+                    {selectedProduct.ingredients_text_es ||
+                      selectedProduct.ingredients_text ||
+                      'INCI no registrado para este producto en Open Beauty Facts.'}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
