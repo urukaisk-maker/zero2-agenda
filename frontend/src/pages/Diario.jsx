@@ -407,7 +407,7 @@ export default function Diario() {
         {/* Animación de apertura */}
         {isUnlocking && (
           <motion.div
-            className="fixed inset-0 bg-[#0F0A1A] flex items-center justify-center z-50"
+            className="fixed inset-0 bg-[#0F0A1A] flex items-center justify-center z-[9999]"
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8 }}
@@ -705,7 +705,7 @@ export default function Diario() {
       {/* Estado de carga */}
       {isLoading && (
         <motion.div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

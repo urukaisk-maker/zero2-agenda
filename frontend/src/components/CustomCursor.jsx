@@ -1,19 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function CustomCursor() {
-  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const ringRef = useRef(null);
+  const posRef = useRef({ x: -100, y: -100 });
+  const visibleRef = useRef(false);
+  const rafRef = useRef(null);
+
+  const [isDesktop, setIsDesktop] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
   const [isHoveringInteractive, setIsHoveringInteractive] = useState(false);
   const [sparkles, setSparkles] = useState([]);
 
-  // Detectar si es desktop (no móvil)
+  // Detectar desktop con ratón preciso (no pantallas táctiles)
   useEffect(() => {
     const checkDesktop = () => {
-      const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      setIsDesktop(!isMobileDevice && window.innerWidth > 768);
+      const hasFinePointer =
+        typeof window.matchMedia === 'function'
+          ? window.matchMedia('(pointer: fine)').matches
+          : window.innerWidth > 768;
+      const reducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setIsDesktop(hasFinePointer && !reducedMotion && window.innerWidth > 768);
     };
 
     checkDesktop();
@@ -22,156 +32,137 @@ export default function CustomCursor() {
   }, []);
 
   useEffect(() => {
+    // Asegurar que nunca ocultamos el cursor nativo del sistema
+    document.body.classList.remove('custom-cursor');
     if (!isDesktop) return;
 
-    let animationFrameId;
+    let lastSparkleAt = 0;
 
-    const updatePosition = (e) => {
-      if (!animationFrameId) {
-        animationFrameId = requestAnimationFrame(() => {
-          setPosition({ x: e.clientX, y: e.clientY });
-          animationFrameId = undefined;
-        });
-      }
-    };
+    const createSparklesAt = (x, y, count = 5) => {
+      const now = Date.now();
+      if (now - lastSparkleAt < 80) return;
+      lastSparkleAt = now;
 
-    const handleMouseEnter = () => setIsVisible(true);
-    const handleMouseLeave = () => setIsVisible(false);
-    const handleMouseDown = () => {
-      setIsClicked(true);
-      createSparkles(e => e);
-    };
-    const handleMouseUp = () => setIsClicked(false);
-
-    // Detectar hover sobre enlaces y botones para mostrar chispas
-    const handleMouseOver = (e) => {
-      const interactive = e.target.closest('a, button, [role="button"], input, select, textarea');
-      if (interactive) {
-        setIsHoveringInteractive(true);
-        createSparklesAt(e.clientX, e.clientY);
-      } else {
-        setIsHoveringInteractive(false);
-      }
-    };
-
-    const handleMouseOut = (e) => {
-      const interactive = e.target.closest('a, button, [role="button"], input, select, textarea');
-      if (interactive) {
-        setIsHoveringInteractive(false);
-      }
-    };
-
-    // Crear chispas en una posición
-    const createSparklesAt = (x, y) => {
-      const newSparkles = [];
-      for (let i = 0; i < 6; i++) {
-        const angle = (i / 6) * Math.PI * 2;
-        const distance = 15 + Math.random() * 10;
-        newSparkles.push({
-          id: Date.now() + i + Math.random(),
+      const batchId = now + Math.random();
+      const newSparkles = Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const distance = 12 + Math.random() * 14;
+        return {
+          id: `${batchId}-${i}`,
           x: x + Math.cos(angle) * distance,
           y: y + Math.sin(angle) * distance,
-          size: 3 + Math.random() * 4,
-          delay: Math.random() * 0.3,
-        });
-      }
-      setSparkles((prev) => [...prev, ...newSparkles]);
+          size: 4 + Math.random() * 4,
+          color: i % 2 === 0 ? '#F472B6' : '#7FEFBD',
+        };
+      });
 
-      // Limpiar chispas
+      setSparkles((prev) => [...prev.slice(-14), ...newSparkles]);
       setTimeout(() => {
-        setSparkles((prev) => prev.slice(newSparkles.length));
-      }, 800);
+        setSparkles((prev) => prev.filter((s) => !s.id.startsWith(`${batchId}-`)));
+      }, 650);
     };
 
-    const createSparkles = (event) => {
-      if (event && event.clientX) {
-        createSparklesAt(event.clientX, event.clientY);
+    const syncRingTransform = () => {
+      rafRef.current = null;
+      if (ringRef.current) {
+        const { x, y } = posRef.current;
+        ringRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
       }
     };
 
-    document.addEventListener('mousemove', updatePosition);
-    document.addEventListener('mouseenter', handleMouseEnter);
+    const handlePointerMove = (e) => {
+      posRef.current = { x: e.clientX, y: e.clientY };
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setIsVisible(true);
+      }
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(syncRingTransform);
+      }
+
+      const interactive = Boolean(
+        e.target?.closest?.('a, button, [role="button"], input, select, textarea, label')
+      );
+      setIsHoveringInteractive((prev) => (prev !== interactive ? interactive : prev));
+    };
+
+    const handleMouseLeave = () => {
+      visibleRef.current = false;
+      setIsVisible(false);
+    };
+
+    const handleMouseDown = (e) => {
+      setIsClicked(true);
+      createSparklesAt(e.clientX, e.clientY, 6);
+    };
+
+    const handleMouseUp = () => {
+      setIsClicked(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.addEventListener('mouseleave', handleMouseLeave);
+    window.addEventListener('blur', handleMouseLeave);
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('mouseup', handleMouseUp);
-    document.addEventListener('mouseover', handleMouseOver);
-    document.addEventListener('mouseout', handleMouseOut);
-
-    // Agregar clase al body para cursor personalizado
-    document.body.classList.add('custom-cursor');
 
     return () => {
-      document.removeEventListener('mousemove', updatePosition);
-      document.removeEventListener('mouseenter', handleMouseEnter);
+      window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('blur', handleMouseLeave);
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('mouseover', handleMouseOver);
-      document.removeEventListener('mouseout', handleMouseOut);
-      document.body.classList.remove('custom-cursor');
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-      }
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [isDesktop]);
 
-  // No renderizar en móviles
-  if (!isDesktop || !isVisible) return null;
+  if (!isDesktop) return null;
 
   return (
     <>
-      {/* Cursor principal: cuerno rosa */}
-      <motion.div
-        className={`custom-cursor-wrapper ${isClicked ? 'clicked' : ''}`}
+      {/* Halo anime suave que acompaña al ratón nativo sin ocultarlo nunca */}
+      <div
+        ref={ringRef}
+        aria-hidden="true"
+        className={`fixed top-0 left-0 pointer-events-none z-[99999] transition-opacity duration-150 ${
+          isVisible ? 'opacity-100' : 'opacity-0'
+        }`}
         style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
-        }}
-        animate={{
-          scale: isHoveringInteractive ? 1.5 : 1,
-        }}
-        transition={{
-          scale: { duration: 0.2, ease: 'easeOut' },
+          transform: `translate3d(${posRef.current.x}px, ${posRef.current.y}px, 0) translate(-50%, -50%)`,
+          willChange: 'transform',
         }}
       >
-        <div className="pink-horn-cursor">
-          {/* Dos cuernos rosados */}
-          <div className="horn horn-left" />
-          <div className="horn horn-right" />
-        </div>
-      </motion.div>
+        <div
+          className={`rounded-full border transition-all duration-150 flex items-center justify-center ${
+            isClicked
+              ? 'w-6 h-6 border-[#7FEFBD] bg-[#F472B6]/25 shadow-[0_0_16px_rgba(127,239,189,0.75)] scale-90'
+              : isHoveringInteractive
+              ? 'w-10 h-10 border-[#F472B6] bg-[#F472B6]/10 shadow-[0_0_18px_rgba(244,114,182,0.55)]'
+              : 'w-7 h-7 border-[#F472B6]/55 bg-[#C084FC]/5 shadow-[0_0_10px_rgba(244,114,182,0.3)]'
+          }`}
+        />
+      </div>
 
-      {/* Chispas al hacer clic o hover interactivo */}
+      {/* Chispas al hacer clic */}
       <AnimatePresence>
         {sparkles.map((sparkle) => (
           <motion.div
             key={sparkle.id}
-            className="fixed pointer-events-none z-[9998]"
+            aria-hidden="true"
+            className="fixed pointer-events-none z-[99998] rounded-full"
             style={{
               left: `${sparkle.x}px`,
               top: `${sparkle.y}px`,
               width: `${sparkle.size}px`,
               height: `${sparkle.size}px`,
+              backgroundColor: sparkle.color,
+              boxShadow: `0 0 8px ${sparkle.color}`,
             }}
-            initial={{
-              scale: 0,
-              opacity: 0.8,
-              rotate: 0,
-            }}
-            animate={{
-              scale: [0, 1, 0],
-              opacity: [0.8, 0.4, 0],
-              rotate: [0, 180, 360],
-            }}
+            initial={{ scale: 0.4, opacity: 0.95 }}
+            animate={{ scale: [0.4, 1.25, 0], opacity: [0.95, 0.7, 0] }}
             exit={{ opacity: 0 }}
-            transition={{
-              duration: 0.8,
-              delay: sparkle.delay,
-              ease: 'easeOut',
-            }}
-          >
-            <div className="w-full h-full bg-rosa rounded-full shadow-[0_0_5px_rgba(244,114,182,0.8)]" />
-          </motion.div>
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          />
         ))}
       </AnimatePresence>
     </>

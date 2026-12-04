@@ -24,26 +24,42 @@ const COLLECTIBLE_PLANTS = [
  * @returns {object} Estado y funciones del habit tracker
  */
 export function useHabitTracker() {
-  const [habits, setHabits] = useState([]);
-  const [completedHabits, setCompletedHabits] = useState({});
-  const [streaks, setStreaks] = useState({});
-  const [unlockedPlants, setUnlockedPlants] = useState([]);
-  const [gardenPlants, setGardenPlants] = useState([]);
-
-  // Cargar datos desde localStorage
-  useEffect(() => {
-    const savedHabits = JSON.parse(localStorage.getItem('habitTracker_habits') || '[]');
-    const savedCompleted = JSON.parse(localStorage.getItem('habitTracker_completed') || '{}');
-    const savedStreaks = JSON.parse(localStorage.getItem('habitTracker_streaks') || '{}');
-    const savedPlants = JSON.parse(localStorage.getItem('habitTracker_unlockedPlants') || '[]');
-    const savedGarden = JSON.parse(localStorage.getItem('habitTracker_garden') || '[]');
-
-    setHabits(savedHabits.length > 0 ? savedHabits : DEFAULT_HABITS);
-    setCompletedHabits(savedCompleted);
-    setStreaks(savedStreaks);
-    setUnlockedPlants(savedPlants);
-    setGardenPlants(savedGarden.length > 0 ? savedGarden : []);
-  }, []);
+  const [habits, setHabits] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('habitTracker_habits') || '[]');
+      return saved.length > 0 ? saved : DEFAULT_HABITS;
+    } catch {
+      return DEFAULT_HABITS;
+    }
+  });
+  const [completedHabits, setCompletedHabits] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('habitTracker_completed') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [streaks, setStreaks] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('habitTracker_streaks') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [unlockedPlants, setUnlockedPlants] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('habitTracker_unlockedPlants') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [gardenPlants, setGardenPlants] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('habitTracker_garden') || '[]');
+    } catch {
+      return [];
+    }
+  });
 
   // Guardar en localStorage
   useEffect(() => {

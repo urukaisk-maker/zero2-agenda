@@ -91,6 +91,9 @@ export default function Layout() {
     { path: '/musica', label: 'Música', icon: '🎵', customIcon: 'music-note' },
     { path: '/proyectos', label: 'Proyectos', icon: '📋', customIcon: 'projects-star' },
     { path: '/lookbook', label: 'Lookbook', icon: '✨', customIcon: 'lookbook-heart' },
+    { path: '/salon', label: 'Caja & Stock', icon: '💼', customIcon: 'salon-coin' },
+    { path: '/viajes', label: 'Viajes', icon: '✈️', customIcon: 'trips-star' },
+    { path: '/portada', label: 'Portada Anime', icon: '🌸', customIcon: 'anime-sakura' },
   ];
 
   // Variantes de animación para transición de página (entrada desde abajo con opacidad y escala)
@@ -244,6 +247,24 @@ export default function Layout() {
                     <div className="absolute -top-1 -right-1 text-xs">🪞</div>
                   </div>
                 )}
+                {item.customIcon === 'salon-coin' && (
+                  <div className="relative">
+                    <span>💼</span>
+                    <div className="absolute -top-1 -right-1 text-xs">💶</div>
+                  </div>
+                )}
+                {item.customIcon === 'trips-star' && (
+                  <div className="relative">
+                    <span>✈️</span>
+                    <div className="absolute -top-1 -right-1 text-xs">💖</div>
+                  </div>
+                )}
+                {item.customIcon === 'anime-sakura' && (
+                  <div className="relative">
+                    <span>🌸</span>
+                    <div className="absolute -top-1 -right-1 text-xs">✨</div>
+                  </div>
+                )}
               </NavLink>
 
               {/* Etiqueta flotante */}
@@ -256,17 +277,11 @@ export default function Layout() {
       )}
 
       {/* Contenido principal */}
-      <main className={`flex-1 pt-16 ${!isMobile ? 'ml-20' : ''} main-content-wrapper`}>
+      <main className={`flex-1 pt-16 pb-28 ${!isMobile ? 'ml-20' : ''} main-content-wrapper`}>
         <RouteErrorBoundary resetKey={location.pathname}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="min-h-full"
-          >
+          <div key={location.pathname} className="min-h-full">
             <Outlet />
-          </motion.div>
+          </div>
         </RouteErrorBoundary>
       </main>
 
@@ -276,7 +291,7 @@ export default function Layout() {
       {/* Dock móvil (barra inferior táctil con animación de resorte) */}
       {isMobile && (
         <motion.div
-          className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-[#0F0A1A]/90 to-[#1a0a2e]/90 backdrop-blur-md border-t border-mint/20 md:hidden"
+          className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-[#0F0A1A]/90 to-[#1a0a2e]/90 backdrop-blur-md border-t border-mint/20 md:hidden"
           initial={{ y: 100 }}
           animate={{ y: showMobileDock ? 0 : 100 }}
           transition={{ type: 'spring', damping: 20, stiffness: 300 }}

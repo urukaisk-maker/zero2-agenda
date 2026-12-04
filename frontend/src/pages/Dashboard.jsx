@@ -288,7 +288,7 @@ export default function Dashboard() {
       </div>
 
       {/* Accesos rápidos de Miha */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
         <Link
           to="/peluqueria"
           className="bg-gradient-to-br from-[#2a1a3e]/85 to-[#1a1a2e]/85 border border-[#F472B6]/40 hover:border-[#7FEFBD]/60 rounded-xl p-4 transition-all card-hover"
@@ -296,6 +296,22 @@ export default function Dashboard() {
           <div className="text-2xl mb-1">✂️</div>
           <h2 className="text-base font-bold text-[#F472B6]">Peluquería Pro</h2>
           <p className="text-xs text-gray-300 mt-0.5">INCI, enciclopedia, colorimetría y clientas</p>
+        </Link>
+        <Link
+          to="/salon"
+          className="bg-gradient-to-br from-[#1a1a2e]/85 to-[#2a1a3e]/85 border border-[#7FEFBD]/40 hover:border-[#F472B6]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">💼</div>
+          <h2 className="text-base font-bold text-[#7FEFBD]">Caja, Tarifas & Stock</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Ingresos diarios, inventario de tintes y precios</p>
+        </Link>
+        <Link
+          to="/lookbook"
+          className="bg-gradient-to-br from-[#1a1a2e]/85 to-[#2a1a3e]/85 border border-[#F472B6]/40 hover:border-[#C084FC]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">✨</div>
+          <h2 className="text-base font-bold text-[#F472B6]">Lookbook & Visagismo</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Portfolio de looks, visagismo e ideas</p>
         </Link>
         <Link
           to="/musica"
@@ -314,12 +330,12 @@ export default function Dashboard() {
           <p className="text-xs text-gray-300 mt-0.5">Tablero de metas, salón y miha.es</p>
         </Link>
         <Link
-          to="/lookbook"
-          className="bg-gradient-to-br from-[#1a1a2e]/85 to-[#2a1a3e]/85 border border-[#F472B6]/40 hover:border-[#C084FC]/60 rounded-xl p-4 transition-all card-hover"
+          to="/viajes"
+          className="bg-gradient-to-br from-[#2a1a3e]/85 to-[#1a1a2e]/85 border border-[#C084FC]/40 hover:border-[#F472B6]/60 rounded-xl p-4 transition-all card-hover"
         >
-          <div className="text-2xl mb-1">✨</div>
-          <h2 className="text-base font-bold text-[#F472B6]">Lookbook & Visagismo</h2>
-          <p className="text-xs text-gray-300 mt-0.5">Portfolio de looks, visagismo e ideas</p>
+          <div className="text-2xl mb-1">✈️</div>
+          <h2 className="text-base font-bold text-[#C084FC]">Viajes & Deseos</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Escapadas soñadas, wishlist y ahorros</p>
         </Link>
       </div>
 

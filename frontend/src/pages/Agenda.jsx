@@ -1,9 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, addDays, addMonths, subMonths, startOfMonth, endOfMonth, parse, isValid, addMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import {
+  SPAIN_HOLIDAYS,
+  buildGoogleCalendarAddUrl,
+  exportEventsToIcs,
+  parseIcsEvents,
+  fetchGoogleCalendarEvents,
+  pushEventToGoogleCalendar,
+} from '../lib/googleCalendar';
 
 // Colores para washi tape según categoría
 const WASHI_COLORS = {
@@ -37,12 +46,15 @@ const SAMPLE_EVENTS = [
 ];
 
 export default function Agenda() {
-  const { user } = useAuth();
+  const { user, googleToken, loginWithGoogle } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState('week'); // 'week' o 'month'
   const [events, setEvents] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [calendarStatus, setCalendarStatus] = useState('');
+  const [syncingGoogle, setSyncingGoogle] = useState(false);
+  const icsInputRef = useRef(null);
   const [modalData, setModalData] = useState({
     title: '',
     start_time: '',
@@ -274,6 +286,142 @@ export default function Agenda() {
     return events.filter(e => e.date === dateStr);
   };
 
+  // Borrar evento
+  const deleteEvent = async (e, event) => {
+    e.stopPropagation();
+    if (!event?.id) return;
+    setEvents(prev => prev.filter(ev => ev.id !== event.id));
+    if (supabase && user) {
+      await supabase.from('events').delete().eq('id', event.id);
+    }
+  };
+
+  // Insertar lote de eventos evitando duplicados (título + fecha)
+  const insertUniqueEvents = async (incoming) => {
+    if (!user || !incoming.length) return 0;
+    const existingKeys = new Set(
+      events.map(ev => `${ev.date}::${(ev.title || '').trim().toLowerCase()}`)
+    );
+    const toInsert = incoming
+      .filter(ev => !existingKeys.has(`${ev.date}::${(ev.title || '').trim().toLowerCase()}`))
+      .map(ev => ({
+        user_id: user.id,
+        title: ev.title,
+        date: ev.date,
+        start_time: ev.start_time || null,
+        end_time: ev.end_time || null,
+        description: ev.description || '',
+        category: ev.category || 'personal',
+        recurring: Boolean(ev.recurring),
+        completed: Boolean(ev.completed),
+      }));
+
+    if (toInsert.length === 0) return 0;
+
+    if (supabase) {
+      const { data, error } = await supabase.from('events').insert(toInsert).select();
+      if (error) throw error;
+      setEvents(prev => [...prev, ...(data || toInsert)]);
+    } else {
+      setEvents(prev => [...prev, ...toInsert]);
+    }
+    return toInsert.length;
+  };
+
+  // Exportar agenda a .ics (Google Calendar / Apple Calendar)
+  const handleExportIcs = () => {
+    const ics = exportEventsToIcs(events);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agenda-miha-${format(currentDate, 'yyyy-MM')}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setCalendarStatus('Archivo .ics descargado (listo para Google Calendar / iPhone) 📅');
+  };
+
+  // Importar archivo .ics exportado desde Google Calendar
+  const handleImportIcs = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseIcsEvents(text);
+      const count = await insertUniqueEvents(parsed);
+      setCalendarStatus(`Importados ${count} eventos nuevos desde .ics ✅`);
+    } catch (err) {
+      console.error(err);
+      setCalendarStatus('No se pudo leer ese archivo .ics');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  // Importar festivos de España (de Google Calendar Festivos en España)
+  const handleImportSpainHolidays = async () => {
+    try {
+      const holidayEvents = SPAIN_HOLIDAYS.map(h => ({
+        title: `🎉 ${h.title}`,
+        date: h.date,
+        start_time: null,
+        end_time: null,
+        description: 'Festivo en España (Google Calendar)',
+        category: 'familia',
+      }));
+      const count = await insertUniqueEvents(holidayEvents);
+      setCalendarStatus(
+        count > 0
+          ? `Añadidos ${count} festivos de España al calendario 🎉`
+          : 'Los festivos de España ya están en tu agenda ✓'
+      );
+    } catch (err) {
+      console.error(err);
+      setCalendarStatus('No se pudieron importar los festivos');
+    }
+  };
+
+  // Sincronización directa con Google Calendar API (si hay token OAuth de Google)
+  const handleSyncGoogleCalendar = async () => {
+    if (!googleToken) {
+      setCalendarStatus('Conectando con Google Calendar...');
+      const res = await loginWithGoogle('/agenda');
+      if (!res.success) {
+        setCalendarStatus('Usa "Importar .ics" o activa el proveedor Google en Supabase Auth para sincronización directa.');
+      }
+      return;
+    }
+
+    setSyncingGoogle(true);
+    setCalendarStatus('Sincronizando con Google Calendar...');
+    try {
+      const min = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString();
+      const max = new Date(currentDate.getFullYear(), currentDate.getMonth() + 2, 0, 23, 59, 59).toISOString();
+      const googleEvents = await fetchGoogleCalendarEvents(googleToken, min, max);
+      const count = await insertUniqueEvents(googleEvents);
+      setCalendarStatus(`Sincronizado con Google Calendar: ${count} eventos nuevos importados ✅`);
+    } catch (err) {
+      console.error(err);
+      setCalendarStatus(`Google Calendar: ${err.message}`);
+    } finally {
+      setSyncingGoogle(false);
+    }
+  };
+
+  const handlePushSingleEventToGoogle = async (e, event) => {
+    e.stopPropagation();
+    if (googleToken) {
+      try {
+        await pushEventToGoogleCalendar(googleToken, event);
+        setCalendarStatus(`"${event.title}" añadido a tu Google Calendar ✅`);
+        return;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    window.open(buildGoogleCalendarAddUrl(event), '_blank', 'noopener,noreferrer');
+  };
+
   // Formatear hora
   const formatTime = (time) => {
     if (!time) return '';
@@ -397,7 +545,7 @@ export default function Agenda() {
               key={index}
               className={`glass-card p-3 cursor-pointer transition-all duration-300 card-hover ${
                 isToday ? 'ring-2 ring-mint' : ''
-              } ${moodGradient ? `bg-gradient-to-br ${moodGradient} opacity-20` : ''}`}
+              } ${moodGradient ? `bg-gradient-to-br ${moodGradient}` : ''}`}
               onClick={() => openModal(day)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => handleDrop(e, day)}
@@ -420,6 +568,7 @@ export default function Agenda() {
                     className={`relative p-2 rounded-lg border-l-4 cursor-move ${STICKY_COLORS[event.category || 'otros']} card-hover`}
                     draggable
                     onDragStart={(e) => handleDragStart(e, event)}
+                    onClick={(e) => e.stopPropagation()}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: eventIndex * 0.1 }}
@@ -430,9 +579,31 @@ export default function Agenda() {
                     <p className="text-xs text-gray-200 font-medium truncate">
                       {event.title}
                     </p>
-                    <p className="text-xs text-gray-400">
-                      {formatTime(event.start_time)} - {formatTime(event.end_time)}
-                    </p>
+                    {(event.start_time || event.end_time) && (
+                      <p className="text-[11px] text-gray-400">
+                        {formatTime(event.start_time)}{event.end_time ? ` - ${formatTime(event.end_time)}` : ''}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between gap-1 mt-1.5 pt-1 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={(e) => handlePushSingleEventToGoogle(e, event)}
+                        className="text-[10px] text-mint hover:underline"
+                        title="Añadir este evento a Google Calendar"
+                      >
+                        📅 Google
+                      </button>
+                      {event.id && (
+                        <button
+                          type="button"
+                          onClick={(e) => deleteEvent(e, event)}
+                          className="text-[10px] text-rosa hover:text-red-300"
+                          title="Eliminar evento"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
                   </motion.div>
                 ))}
               </div>
@@ -501,7 +672,7 @@ export default function Agenda() {
                     {dayEvents.slice(0, 3).map((event, i) => (
                       <div
                         key={event.id || i}
-                        className={`h-2 rounded-full ${WASBI_COLORS[event.category || 'otros']} shadow-[0_0_3px_rgba(0,0,0,0.3)]`}
+                        className={`h-2 rounded-full ${WASHI_COLORS[event.category || 'otros']} shadow-[0_0_3px_rgba(0,0,0,0.3)]`}
                         title={event.title}
                       />
                     ))}
@@ -611,11 +782,68 @@ export default function Agenda() {
         </div>
       </div>
 
+      {/* Barra de integración con Google Calendar */}
+      <div className="mb-5 p-3.5 rounded-2xl bg-[#1a1a2e]/85 border border-mint/30 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xl">📅</span>
+          <div>
+            <div className="text-sm font-bold text-white flex items-center gap-2">
+              Google Calendar
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-mint/20 text-mint border border-mint/40">
+                {googleToken ? 'Conectado OAuth' : 'Export / Import .ics + 1-clic'}
+              </span>
+            </div>
+            <p className="text-[11px] text-gray-400">
+              {calendarStatus || 'Envía cualquier evento a Google Calendar, importa tu .ics o añade los festivos de España.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={icsInputRef}
+            type="file"
+            accept=".ics,text/calendar"
+            onChange={handleImportIcs}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleSyncGoogleCalendar}
+            disabled={syncingGoogle}
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-mint to-lilac text-[#0F0A1A] text-xs font-bold hover:opacity-95 disabled:opacity-50"
+          >
+            {syncingGoogle ? 'Sincronizando...' : googleToken ? '🔄 Sincronizar Google' : '🔗 Conectar Google'}
+          </button>
+          <button
+            type="button"
+            onClick={() => icsInputRef.current?.click()}
+            className="px-3 py-1.5 rounded-xl bg-[#0F0A1A] border border-lilac/40 text-gray-200 text-xs hover:border-mint"
+          >
+            📥 Importar .ics
+          </button>
+          <button
+            type="button"
+            onClick={handleExportIcs}
+            className="px-3 py-1.5 rounded-xl bg-[#0F0A1A] border border-mint/40 text-mint text-xs hover:bg-mint/10"
+          >
+            📤 Exportar .ics
+          </button>
+          <button
+            type="button"
+            onClick={handleImportSpainHolidays}
+            className="px-3 py-1.5 rounded-xl bg-[#0F0A1A] border border-rosa/40 text-rosa text-xs hover:bg-rosa/10"
+          >
+            🎉 Festivos España
+          </button>
+        </div>
+      </div>
+
       {/* Vista semanal o mensual */}
       {viewMode === 'week' ? renderWeekView() : renderMonthView()}
 
       {/* Temporizador Pomodoro con diseño de reloj de arena */}
-      <div className="fixed bottom-20 right-4 z-40">
+      <div className="hidden md:block fixed bottom-24 right-4 z-20">
         <div className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-xl p-4 shadow-[0_0_20px_rgba(127,239,189,0.3)] card-hover">
           <div className="text-center">
             <div className="flex items-center justify-center gap-2 mb-2">
@@ -714,37 +942,46 @@ export default function Agenda() {
 
       {/* Botón flotante de "Añadir tarea rápida" (círculo rosa que palpita) */}
       <motion.button
-        onClick={() => setShowModal(true)}
-        className="fixed bottom-4 right-4 z-50 w-14 h-14 bg-gradient-to-br from-rosa to-rosa-400 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(244,114,182,0.5)] hover:shadow-[0_0_20px_rgba(244,114,182,0.7)] transition-all card-hover"
+        onClick={() => openModal(new Date())}
+        className="fixed bottom-20 md:bottom-6 right-4 z-20 w-14 h-14 bg-gradient-to-br from-rosa to-rosa-400 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(244,114,182,0.5)] hover:shadow-[0_0_20px_rgba(244,114,182,0.7)] transition-all card-hover"
         animate={{ scale: [1, 1.1, 1] }}
         transition={{ duration: 2, repeat: Infinity }}
         whileHover={{ scale: 1.2 }}
         whileTap={{ scale: 0.9 }}
-        title="Añadir tarea rápida"
+        title="Añadir evento"
       >
         <span className="text-2xl text-white font-bold">+</span>
       </motion.button>
 
-      {/* Modal de añadir evento */}
-      {showModal && (
-        <motion.div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 overflow-y-auto"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+      {/* Modal de añadir evento (renderizado en Portal sobre todo el layout) */}
+      {showModal && createPortal(
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-[9999] p-4 overflow-y-auto"
+          onClick={() => setShowModal(false)}
         >
           <motion.div
-            className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-2xl max-w-md w-full mx-4 my-8 p-6"
-            initial={{ scale: 0.8, opacity: 0 }}
+            className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-2xl max-w-md w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl"
+            initial={{ scale: 0.92, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            transition={{ type: 'spring', damping: 15 }}
+            transition={{ type: 'spring', damping: 20 }}
+            onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-2xl font-bold text-rosa mb-4 title-miha">
               Añadir evento
             </h2>
 
             <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-gray-300 mb-1">Fecha</label>
+                <input
+                  type="date"
+                  value={selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')}
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedDate(new Date(`${e.target.value}T12:00:00`));
+                  }}
+                  className="w-full px-3 py-2 bg-[#0f0f23] border border-lilac rounded-lg text-white focus:outline-none focus:border-mint transition-colors"
+                />
+              </div>
               <div>
                 <label className="block text-sm text-gray-300 mb-1">Título</label>
                 <input
@@ -835,7 +1072,8 @@ export default function Agenda() {
               </button>
             </div>
           </motion.div>
-        </motion.div>
+        </div>,
+        document.body
       )}
     </div>
   );

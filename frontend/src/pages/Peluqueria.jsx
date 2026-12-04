@@ -122,6 +122,110 @@ export default function Peluqueria() {
   const [unwantedTone, setUnwantedTone] = useState('amarillo');
   const [selectedOxidant, setSelectedOxidant] = useState(1);
 
+  // Estado Calculadora de Mezclas
+  const [dyeGrams, setDyeGrams] = useState(60);
+  const [mixRatio, setMixRatio] = useState(1.5);
+  const [mixVol, setMixVol] = useState('20 Vol');
+  const [mixToneLabel, setMixToneLabel] = useState('7.1 + 7.2');
+
+  // Estado Temporizadores de Salón
+  const [timers, setTimers] = useState([]);
+  const [timerLabel, setTimerLabel] = useState('');
+  const [timerMinutes, setTimerMinutes] = useState(35);
+
+  const playTimerChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.14 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.14);
+        osc.stop(ctx.currentTime + i * 0.14 + 0.48);
+      });
+    } catch {
+      // Sin audio disponible
+    }
+  };
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimers((prev) => {
+        let changed = false;
+        const next = prev.map((t) => {
+          if (!t.running || t.remainingSec <= 0) return t;
+          changed = true;
+          const remaining = t.remainingSec - 1;
+          if (remaining === 0) {
+            playTimerChime();
+            miha.setExcited(`⏰ ¡Tiempo cumplido: ${t.label}!`);
+            return { ...t, remainingSec: 0, running: false, finished: true };
+          }
+          return { ...t, remainingSec: remaining };
+        });
+        return changed ? next : prev;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const addTimer = (mins = timerMinutes, customName = timerLabel) => {
+    const cleanMins = Math.max(1, Math.min(180, Number(mins) || 15));
+    const label = customName.trim() || `Servicio ${timers.length + 1} (${cleanMins} min)`;
+    setTimers((prev) => [
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label,
+        totalSec: cleanMins * 60,
+        remainingSec: cleanMins * 60,
+        running: true,
+        finished: false,
+      },
+      ...prev,
+    ]);
+    setTimerLabel('');
+    miha.setHappy(`⏱️ Temporizador "${label}" iniciado`);
+  };
+
+  const toggleTimerRunning = (id) => {
+    setTimers((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, running: !t.running, finished: false } : t
+      )
+    );
+  };
+
+  const resetTimer = (id) => {
+    setTimers((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? { ...t, remainingSec: t.totalSec, running: false, finished: false }
+          : t
+      )
+    );
+  };
+
+  const removeTimer = (id) => {
+    setTimers((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const formatTimer = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const oxidantGrams = Math.round((Number(dyeGrams) || 0) * Number(mixRatio) * 10) / 10;
+  const totalMixGrams = Math.round(((Number(dyeGrams) || 0) + oxidantGrams) * 10) / 10;
+
   // Estado Fichas de Clientas
   const storageKey = `miha_salon_clients_${user?.id || 'default'}`;
   const [clients, setClients] = useState([]);
@@ -423,9 +527,41 @@ export default function Peluqueria() {
               : 'bg-[#1a1a2e]/80 text-gray-300 border border-lilac/30 hover:border-mint/50'
           }`}
         >
-          🎨 Colorimetría & Fichas de Clientas
+          🎨 Colorimetría & Clientas ({clients.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('tools')}
+          className={`px-5 py-3 rounded-xl font-semibold text-sm transition-all ${
+            activeTab === 'tools'
+              ? 'bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] shadow-[0_0_15px_rgba(244,114,182,0.4)]'
+              : 'bg-[#1a1a2e]/80 text-gray-300 border border-lilac/30 hover:border-mint/50'
+          }`}
+        >
+          ⏱️ Temporizador & Mezclas {timers.some((t) => t.running) ? '●' : ''}
         </button>
       </div>
+
+      {/* Cinta de temporizadores activos visible desde cualquier pestaña */}
+      {timers.length > 0 && activeTab !== 'tools' && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 p-3 rounded-xl bg-[#1a1a2e]/90 border border-mint/40">
+          <span className="text-xs font-bold text-mint mr-1">⏱️ En curso:</span>
+          {timers.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab('tools')}
+              className={`text-xs px-3 py-1 rounded-full border font-semibold ${
+                t.finished
+                  ? 'bg-rosa/25 border-rosa text-rosa animate-pulse'
+                  : t.running
+                  ? 'bg-mint/15 border-mint/50 text-mint'
+                  : 'bg-[#0F0A1A] border-white/20 text-gray-300'
+              }`}
+            >
+              {t.label} · {formatTimer(t.remainingSec)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* TAB 1: OPEN BEAUTY FACTS */}
       {activeTab === 'products' && (
@@ -862,6 +998,239 @@ export default function Peluqueria() {
         </div>
       )}
 
+      {/* TAB 4: TEMPORIZADOR DE SALÓN Y CALCULADORA DE MEZCLAS */}
+      {activeTab === 'tools' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Temporizadores múltiples de salón */}
+          <div className="bg-[#1a1a2e]/80 border border-rosa/40 rounded-2xl p-5 space-y-4">
+            <h2 className="text-xl font-bold text-rosa">
+              ⏱️ Temporizadores de Exposición
+            </h2>
+            <p className="text-xs text-gray-300">
+              Controla varias clientas a la vez (raíz, matiz, deco, hidratación) con aviso sonoro al terminar.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={timerLabel}
+                onChange={(e) => setTimerLabel(e.target.value)}
+                placeholder="Ej. Matiz Lucía"
+                className="!mb-0 sm:col-span-2"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={timerMinutes}
+                  onChange={(e) => setTimerMinutes(e.target.value)}
+                  className="!mb-0 w-20"
+                />
+                <span className="text-xs text-gray-300">min</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[5, 10, 15, 20, 30, 35, 45].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => addTimer(m, timerLabel || `Servicio ${m} min`)}
+                  className="px-3 py-1.5 rounded-full text-xs bg-[#0F0A1A] border border-lilac/40 text-lilac hover:border-mint hover:text-mint transition-all"
+                >
+                  + {m} min
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => addTimer(timerMinutes, timerLabel)}
+                className="ml-auto px-4 py-1.5 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold text-xs"
+              >
+                Iniciar temporizador
+              </button>
+            </div>
+
+            {timers.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[#0F0A1A]/60 border border-white/10 text-center text-xs text-gray-400">
+                No hay temporizadores activos. Pulsa un tiempo rápido arriba para empezar.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {timers.map((t) => {
+                  const pct = t.totalSec > 0 ? Math.round((t.remainingSec / t.totalSec) * 100) : 0;
+                  return (
+                    <div
+                      key={t.id}
+                      className={`p-3.5 rounded-xl border ${
+                        t.finished
+                          ? 'bg-rosa/15 border-rosa animate-pulse'
+                          : 'bg-[#0F0A1A]/80 border-mint/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-bold text-white">{t.label}</div>
+                          <div className="text-[11px] text-gray-400">
+                            {t.finished
+                              ? '¡Tiempo terminado!'
+                              : t.running
+                              ? 'Contando...'
+                              : 'Pausado'}
+                          </div>
+                        </div>
+                        <div className="text-2xl font-mono font-bold text-mint">
+                          {formatTimer(t.remainingSec)}
+                        </div>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-black/50 overflow-hidden mb-3">
+                        <div
+                          className="h-full bg-gradient-to-r from-mint to-rosa transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => toggleTimerRunning(t.id)}
+                          className="px-3 py-1 rounded-lg bg-mint/20 text-mint font-semibold"
+                        >
+                          {t.running ? '⏸ Pausar' : '▶ Reanudar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => resetTimer(t.id)}
+                          className="px-3 py-1 rounded-lg bg-white/10 text-gray-200"
+                        >
+                          ↺ Reiniciar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeTimer(t.id)}
+                          className="ml-auto px-2.5 py-1 rounded-lg text-rosa hover:bg-rosa/15"
+                        >
+                          ✕ Quitar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Calculadora de Mezcla Tinte + Oxidante */}
+          <div className="bg-[#1a1a2e]/80 border border-mint/40 rounded-2xl p-5 space-y-4">
+            <h2 className="text-xl font-bold text-mint">
+              ⚖️ Calculadora de Mezcla & Proporción
+            </h2>
+            <p className="text-xs text-gray-300">
+              Calcula al instante los gramos exactos de oxidante según el tubo y envíalo a la ficha de tu clienta.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">Tono / fórmula</label>
+                <input
+                  type="text"
+                  value={mixToneLabel}
+                  onChange={(e) => setMixToneLabel(e.target.value)}
+                  placeholder="Ej. 7.1 + 7.2"
+                  className="!mb-0"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-300 mb-1">Gramos de tinte / polvo (g)</label>
+                <input
+                  type="number"
+                  min={5}
+                  max={500}
+                  value={dyeGrams}
+                  onChange={(e) => setDyeGrams(e.target.value)}
+                  className="!mb-0"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-gray-300 mb-1.5">Proporción de mezcla</label>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { label: '1 : 1', val: 1 },
+                  { label: '1 : 1.5', val: 1.5 },
+                  { label: '1 : 2', val: 2 },
+                  { label: '1 : 3', val: 3 },
+                ].map((r) => (
+                  <button
+                    key={r.label}
+                    type="button"
+                    onClick={() => setMixRatio(r.val)}
+                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
+                      Number(mixRatio) === r.val
+                        ? 'bg-mint/20 border-mint text-mint'
+                        : 'bg-[#0F0A1A] border-white/10 text-gray-300'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-gray-300 mb-1.5">Volumen del oxidante</label>
+              <div className="flex flex-wrap gap-2">
+                {['6 Vol', '10 Vol', '20 Vol', '30 Vol', '40 Vol'].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setMixVol(v)}
+                    className={`px-3 py-1.5 rounded-full text-xs border transition-all ${
+                      mixVol === v
+                        ? 'bg-rosa/20 border-rosa text-rosa font-bold'
+                        : 'bg-[#0F0A1A] border-white/10 text-gray-300'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-[#0F0A1A]/85 border border-lilac/40 text-center">
+              <div>
+                <div className="text-[11px] text-gray-400">Color / Deco</div>
+                <div className="text-xl font-bold text-white">{Number(dyeGrams) || 0} g</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-gray-400">Oxidante ({mixVol})</div>
+                <div className="text-xl font-bold text-mint">{oxidantGrams} g</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-gray-400">Total mezcla</div>
+                <div className="text-xl font-bold text-rosa">{totalMixGrams} g</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setNewClient((prev) => ({
+                  ...prev,
+                  formula: `${mixToneLabel || 'Fórmula'} (${dyeGrams}g + ${oxidantGrams}g · 1:${mixRatio})`,
+                  oxidant: `${mixVol} · 35 min`,
+                }));
+                setActiveTab('colorimetry');
+                miha.setHappy('¡Mezcla copiada al formulario de clientas! ⚖️✨');
+              }}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold text-sm"
+            >
+              📋 Pasar fórmula a Ficha de Clienta
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Modal de detalle de producto Open Beauty Facts */}
       <AnimatePresence>
         {selectedProduct && (
@@ -869,7 +1238,7 @@ export default function Peluqueria() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setSelectedProduct(null)}
           >
             <motion.div

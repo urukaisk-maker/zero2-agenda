@@ -76,9 +76,7 @@ export default function FloatingControlBar() {
 
   return (
     <motion.div
-      className={`fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-20 md:pb-4 ${
-        isVisible || showMixer ? 'pointer-events-auto' : 'pointer-events-none'
-      }`}
+      className="fixed bottom-0 left-0 right-0 z-30 flex justify-center pb-20 md:pb-4 pointer-events-none"
       initial={{ y: 100, opacity: 0 }}
       animate={{
         y: isVisible || showMixer ? 0 : 140,
@@ -88,7 +86,9 @@ export default function FloatingControlBar() {
       transition={{ type: 'spring', damping: 25, stiffness: 300 }}
     >
       <motion.div
-        className="relative flex items-center gap-4 px-6 py-3 bg-gradient-to-r from-[#0F0A1A]/80 to-[#1a0a2e]/80 backdrop-blur-md border border-mint/20 rounded-3xl shadow-[0_0_30px_rgba(0,0,0,0.4)]"
+        className={`relative flex items-center gap-4 px-6 py-3 bg-gradient-to-r from-[#0F0A1A]/80 to-[#1a0a2e]/80 backdrop-blur-md border border-mint/20 rounded-3xl shadow-[0_0_30px_rgba(0,0,0,0.4)] ${
+          isVisible || showMixer ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
         layout
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
       >
@@ -268,7 +268,7 @@ export default function FloatingControlBar() {
         )}
       </AnimatePresence>
 
-      {showPlaylist && <div className="fixed inset-0 z-40" onClick={togglePlaylist} />}
+      {showPlaylist && <div className="fixed inset-0 z-20" onClick={togglePlaylist} />}
       {showMixer && <IngredientMixer onClose={() => setShowMixer(false)} />}
     </motion.div>
   );

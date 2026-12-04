@@ -9,44 +9,34 @@ const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 's�
 // Estados de ánimo de ejemplo
 const MOOD_OPTIONS = ['happy', 'tired', 'energetic', 'sad', 'romantic'];
 
-// Contenido de diario de ejemplo
+// Contenido de diario de ejemplo personalizado para Miha Casimiro Marín
 const SAMPLE_DIARY_ENTRIES = [
   {
-    title: 'Primer día con Darling',
-    content: '<p>Hoy conocí a alguien muy especial. Siento que nuestras fuerzas se complementan. Strelizia nos espera, Darling.</p>',
+    title: 'Bienvenida a tu espacio, Miha ✨',
+    content: '<p>Este es tu rincón personal en miha.es: agenda, estudio de peluquería, lookbook, música, proyectos y tu asistente Miha IA siempre lista para ti.</p>',
     mood: 'happy',
   },
   {
-    title: 'Entrenamiento intensivo',
-    content: '<p>Hemos entrenado duro hoy. Mis reflejos están mejorando, pero aún no soy perfecta. Quiero ser mejor para ti, Darling.</p>',
+    title: 'Inspiración de color y visagismo',
+    content: '<p>Anotar las fórmulas que mejor quedan y guardar fotos de cada cambio de look ayuda a construir un portfolio increíble.</p>',
     mood: 'energetic',
   },
   {
-    title: 'Momento de reflexión',
-    content: '<p>A veces me pregunto qué hay después de la batalla. Pero mientras tú estés a mi lado, no importa el destino.</p>',
+    title: 'Momento de calma',
+    content: '<p>Entre cita y cita, recuerda respirar hondo, hidratarte y disfrutar de tu música favorita.</p>',
     mood: 'romantic',
-  },
-  {
-    title: 'Día cansado',
-    content: '<p>Hoy las cosas no salieron como esperaba. Pero recordar tu sonrisa me da fuerzas para seguir.</p>',
-    mood: 'tired',
-  },
-  {
-    title: 'Nueva misión',
-    content: '<p>FranXX nos asignó una nueva misión. No estoy preocupada... siempre que vayas tú conmigo, Darling.</p>',
-    mood: 'happy',
   },
 ];
 
 // Eventos de ejemplo para la semana
 const SAMPLE_EVENTS = [
-  { title: 'Clase de combate', description: 'Entrenamiento con el escuadrón', category: 'trabajo', priority: 'alta' },
-  { title: 'Revisión de Strelizia', description: 'Mantenimiento del FranXX', category: 'trabajo', priority: 'media' },
-  { title: 'Cena romántica', description: 'Cena especial para dos', category: 'personal', priority: 'alta' },
-  { title: 'Misión de exploración', description: 'Explorar la zona deliciosa', category: 'trabajo', priority: 'alta' },
-  { title: 'Estudio de combustible', description: 'Investigar el fluido de Strelizia', category: 'estudio', priority: 'media' },
-  { title: 'Ejercicios de refuerzo', description: 'Entrenamiento físico personal', category: 'salud', priority: 'baja' },
-  { title: 'Planificación de la semana', description: 'Organizar misiones y tareas', category: 'personal', priority: 'media' },
+  { title: 'Revisar fórmulas y stock del salón', description: 'Comprobar tintes, matices y tratamientos', category: 'trabajo', priority: 'alta' },
+  { title: 'Subir nuevo look a Miha.es', description: 'Foto antes/después para el Lookbook', category: 'trabajo', priority: 'media' },
+  { title: 'Momento relax y música', description: 'Desconectar con tu playlist favorita', category: 'personal', priority: 'alta' },
+  { title: 'Organizar citas de la semana', description: 'Confirmar horarios y tiempos de coloración', category: 'trabajo', priority: 'alta' },
+  { title: 'Practicar nueva técnica de balayage', description: 'Prueba de matiz y cuidado capilar', category: 'estudio', priority: 'media' },
+  { title: 'Cuidarme y estirar espalda', description: '20 minutos de bienestar después del salón', category: 'salud', priority: 'baja' },
+  { title: 'Planificar la próxima semana', description: 'Revisar metas en Proyectos', category: 'personal', priority: 'media' },
 ];
 
 // Receta mock para el día actual
