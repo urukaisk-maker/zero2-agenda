@@ -63,15 +63,19 @@ function PrivateRoute({ children }) {
 }
 
 // Componente de Login con fondo de Zero Two
-function Login() {
+function Login({ initialRegister = false }) {
   const { user, loading: authLoading, login, loginWithGoogle, register } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
-  const [isRegister, setIsRegister] = React.useState(false);
+  const [isRegister, setIsRegister] = React.useState(initialRegister);
   const [error, setError] = React.useState('');
   const [infoMessage, setInfoMessage] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsRegister(initialRegister);
+  }, [initialRegister]);
 
   if (!authLoading && user) {
     return <Navigate to="/dashboard" replace />;
@@ -235,8 +239,11 @@ export default function AppRoutes() {
     <AppErrorBoundary>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
-          {/* Ruta de login */}
+          {/* Rutas de acceso y registro */}
           <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Login initialRegister={true} />} />
+          <Route path="/register" element={<Login initialRegister={true} />} />
+          <Route path="/inicio" element={<Navigate to="/dashboard" replace />} />
           
           {/* Rutas protegidas con Layout */}
           <Route path="/" element={

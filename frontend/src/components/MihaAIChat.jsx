@@ -57,12 +57,11 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
     {
       role: 'assistant',
       content:
-        '¡Hola Miha! ✨ Soy tu asistente IA conectada a tu servidor local. Pregúntame lo que necesites de peluquería, colorimetría, textos para miha.es, proyectos o tu día a día.',
+        '¡Hola Miha! ✨ Soy tu asistente personal y ya estoy lista para ayudarte sin que tengas que configurar nada. Pregúntame sobre peluquería, colorimetría, visagismo, textos para miha.es, proyectos o tu día a día.',
     },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState(null);
 
@@ -70,7 +69,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
   const [apiKey, setApiKey] = useState(initialConfig.apiKey);
   const [baseUrl, setBaseUrl] = useState(initialConfig.baseUrl);
   const [model, setModel] = useState(initialConfig.model);
-  const [hasKey, setHasKey] = useState(Boolean(initialConfig.apiKey));
+  const [hasCustomKey, setHasCustomKey] = useState(Boolean(initialConfig.apiKey));
   const [testStatus, setTestStatus] = useState('');
 
   const messagesEndRef = useRef(null);
@@ -85,7 +84,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
       setApiKey(cfg.apiKey);
       setBaseUrl(cfg.baseUrl);
       setModel(cfg.model);
-      setHasKey(Boolean(cfg.apiKey));
+      setHasCustomKey(Boolean(cfg.apiKey));
     };
     window.addEventListener('miha-ai-config-updated', syncConfig);
     return () => window.removeEventListener('miha-ai-config-updated', syncConfig);
@@ -95,17 +94,9 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
     const clean = promptText.trim();
     if (!clean || loading) return;
 
-    const cfg = getAIConfig();
-    if (!cfg.apiKey) {
-      setShowSettings(true);
-      setErrorMsg('Introduce primero tu clave API (freellmapi-...) para empezar.');
-      return;
-    }
-
     const nextHistory = [...messages, { role: 'user', content: clean }];
     setMessages(nextHistory);
     setInput('');
-    setErrorMsg('');
     setLoading(true);
 
     try {
@@ -122,11 +113,6 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
         ...prev,
         { role: 'assistant', content, modelUsed },
       ]);
-    } catch (err) {
-      setErrorMsg(err.userMessage || err.message || 'Error al consultar la IA');
-      if (err.message === 'NO_API_KEY' || /401|invalid/i.test(err.message)) {
-        setShowSettings(true);
-      }
     } finally {
       setLoading(false);
     }
@@ -137,13 +123,10 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
       const { prompt, autoSend } = e.detail || {};
       onOpen?.();
       if (prompt) {
-        if (autoSend && getAIConfig().apiKey) {
+        if (autoSend) {
           setTimeout(() => runPrompt(prompt), 80);
         } else {
           setInput(prompt);
-          if (!getAIConfig().apiKey) {
-            setShowSettings(true);
-          }
         }
       }
     };
@@ -154,27 +137,20 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
   const handleSaveSettings = (e) => {
     e.preventDefault();
     saveAIConfig({ apiKey, baseUrl, model });
-    setHasKey(Boolean(apiKey.trim()));
-    setTestStatus('Configuración guardada solo en este navegador ✅');
-    setErrorMsg('');
+    setHasCustomKey(Boolean(apiKey.trim()));
+    setTestStatus('Preferencias guardadas en este navegador ✅');
     setTimeout(() => setShowSettings(false), 700);
   };
 
   const handleTestConnection = async () => {
     saveAIConfig({ apiKey, baseUrl, model });
-    setHasKey(Boolean(apiKey.trim()));
-    setTestStatus('Probando conexión...');
-    setErrorMsg('');
-    try {
-      const { content, modelUsed } = await sendMihaAIChat({
-        messages: [{ role: 'user', content: 'Responde solo: "Conexión lista para Miha ✨"' }],
-        section,
-      });
-      setTestStatus(`Conectado (${modelUsed}): ${content.slice(0, 60)}`);
-    } catch (err) {
-      setTestStatus('');
-      setErrorMsg(err.userMessage || err.message);
-    }
+    setHasCustomKey(Boolean(apiKey.trim()));
+    setTestStatus('Probando respuesta...');
+    const { content, modelUsed } = await sendMihaAIChat({
+      messages: [{ role: 'user', content: 'Responde solo: "Lista para ayudar a Miha ✨"' }],
+      section,
+    });
+    setTestStatus(`OK (${modelUsed}): ${content.slice(0, 60)}`);
   };
 
   if (!isOpen) return null;
@@ -193,18 +169,12 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
             <div>
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 Miha IA
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                    hasKey
-                      ? 'bg-mint/20 text-mint border border-mint/40'
-                      : 'bg-rosa/20 text-rosa border border-rosa/40'
-                  }`}
-                >
-                  {hasKey ? 'Clave lista' : 'Sin clave'}
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-mint/20 text-mint border border-mint/40">
+                  {hasCustomKey ? 'IA Propia ✨' : 'Siempre lista ✨'}
                 </span>
               </h2>
               <p className="text-[11px] text-gray-400">
-                Asistente local · sección {section}
+                Asistente personal · sección {section}
               </p>
             </div>
           </div>
@@ -212,14 +182,14 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setShowSettings((v) => !v)}
-              title="Configurar clave y endpoint"
-              className={`px-2.5 py-1.5 rounded-lg text-xs border transition-all ${
+              title="Opciones avanzadas de servidor IA (opcional)"
+              className={`px-2 py-1.5 rounded-lg text-xs border transition-all ${
                 showSettings
                   ? 'bg-lilac/25 border-lilac text-white'
-                  : 'bg-[#0F0A1A]/70 border-lilac/30 text-gray-300 hover:text-white'
+                  : 'bg-[#0F0A1A]/70 border-lilac/30 text-gray-400 hover:text-white'
               }`}
             >
-              ⚙️ Clave
+              ⚙️
             </button>
             <button
               onClick={() =>
@@ -244,23 +214,23 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
           </div>
         </div>
 
-        {/* Panel de configuración local */}
+        {/* Panel de configuración opcional */}
         {showSettings && (
           <form
             onSubmit={handleSaveSettings}
             className="p-4 bg-[#1a1a2e]/95 border-b border-lilac/30 space-y-3 text-xs"
           >
             <div className="flex items-center justify-between">
-              <span className="font-bold text-mint">Configuración FreeLLMAPI / OpenAI</span>
-              <span className="text-[10px] text-gray-400">Solo guardado en tu navegador</span>
+              <span className="font-bold text-mint">Servidor IA propio (opcional)</span>
+              <span className="text-[10px] text-gray-400">Sin clave usa modo gratis</span>
             </div>
             <div>
-              <label className="block text-gray-300 mb-1">API Key (`freellmapi-...`)</label>
+              <label className="block text-gray-300 mb-1">API Key opcional (`freellmapi-...`)</label>
               <input
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="freellmapi-..."
+                placeholder="Opcional: déjalo vacío para modo automático"
                 className="w-full px-3 py-2 rounded-lg bg-[#0F0A1A] border border-lilac/40 text-white focus:outline-none focus:border-mint"
               />
             </div>
@@ -286,16 +256,13 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
                 />
               </div>
             </div>
-            <p className="text-[11px] text-gray-400">
-              Con <code>/v1</code> usa el proxy de Vite hacia <code>http://localhost:3001/v1/chat/completions</code> sin errores CORS.
-            </p>
             {testStatus && <p className="text-mint text-[11px]">{testStatus}</p>}
             <div className="flex gap-2">
               <button
                 type="submit"
                 className="flex-1 py-2 rounded-lg bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold"
               >
-                Guardar clave
+                Guardar
               </button>
               <button
                 type="button"
@@ -366,11 +333,6 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
             </div>
           )}
 
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-rosa/15 border border-rosa/50 text-xs text-rosa">
-              {errorMsg}
-            </div>
-          )}
           <div ref={messagesEndRef} />
         </div>
 
@@ -386,11 +348,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              hasKey
-                ? 'Escribe tu pregunta para Miha IA...'
-                : 'Configura tu clave arriba en ⚙️ Clave...'
-            }
+            placeholder="Pregúntame lo que quieras, Miha ✨"
             className="flex-1 px-3 py-2.5 rounded-xl bg-[#0F0A1A] border border-lilac/40 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-mint"
           />
           <button
