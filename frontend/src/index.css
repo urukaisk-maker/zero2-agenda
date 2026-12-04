@@ -1250,3 +1250,53 @@
     height: 24px;
   }
 }
+
+/* ===== ANIME LANDING & CHARACTER SHEET ===== */
+.font-anime {
+  font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Poppins', sans-serif;
+}
+
+.manga-halftone {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.manga-speedlines {
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.045) 0deg 1.2deg,
+    transparent 1.2deg 6deg
+  );
+}
+
+@keyframes anime-holo-sweep {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+.anime-holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.18),
+    rgba(127, 239, 189, 0.15),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  animation: anime-holo-sweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes anime-float-slow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.2deg); }
+}
+
+.anime-float-slow {
+  animation: anime-float-slow 4.5s ease-in-out infinite;
+}
+

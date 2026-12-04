@@ -16,10 +16,14 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   // Función para crear usuario mock
-  const createMockUser = (email) => ({
+  const createMockUser = (email, displayName = '') => ({
     id: 'mock-user-' + Date.now(),
     email: email,
-    user_metadata: { username: email.split('@')[0], avatar_url: null },
+    user_metadata: {
+      username: displayName?.trim() || email.split('@')[0],
+      full_name: displayName?.trim() || email.split('@')[0],
+      avatar_url: null,
+    },
     app_metadata: {},
     created_at: new Date().toISOString(),
   });
@@ -116,11 +120,12 @@ export function AuthProvider({ children }) {
   }
 
   // Registro con email/password
-  async function register(email, password) {
+  async function register(email, password, displayName = '') {
     try {
+      const cleanName = displayName?.trim() || '';
       if (!isSupabaseAvailable) {
         // Fallback: crear usuario mock
-        const mockUser = createMockUser(email);
+        const mockUser = createMockUser(email, cleanName);
         localStorage.setItem('mockUser', JSON.stringify(mockUser));
         localStorage.setItem('mockSession', JSON.stringify({
           access_token: 'mock-token',
@@ -132,7 +137,15 @@ export function AuthProvider({ children }) {
 
       const { data, error } = await supabase.auth.signUp({
         email,
-        password
+        password,
+        options: cleanName
+          ? {
+              data: {
+                full_name: cleanName,
+                username: cleanName,
+              },
+            }
+          : undefined,
       });
 
       if (error) throw error;

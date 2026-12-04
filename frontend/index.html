@@ -4,20 +4,87 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0F0A1A" />
-  <meta name="description" content="Agenda Miha (miha.es) · Espacio personal y estudio de peluquería profesional para Miha Casimiro Marín." />
+  <meta name="description" content="Agenda Miha (miha.es) · Espacio personal anime y estudio de peluquería profesional para Miha Casimiro Marín." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Agenda Miha" />
-  <meta property="og:title" content="Agenda Miha · Miha.es" />
-  <meta property="og:description" content="Agenda personal, estudio de peluquería, lookbook, música, proyectos y asistente Miha IA." />
+  <meta property="og:title" content="Agenda Miha · Miha.es 🌸" />
+  <meta property="og:description" content="Agenda anime personal, estudio de peluquería, lookbook, música, proyectos y asistente Miha IA." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="/assets/anime-hero-miha.webp" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/favicon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>Agenda Miha · Miha.es ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/assets/anime-sakura-sky.webp" />
+  <link rel="preload" as="image" href="/assets/anime-hero-miha.webp" />
+  <title>Agenda Miha · Miha.es 🌸✨</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0F0A1A;
+      color: #F8F7FF;
+      font-family: 'M PLUS Rounded 1c', 'Poppins', system-ui, sans-serif;
+    }
+    .miha-anime-preloader {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #2b124c 0%, #150b29 52%, #090512 100%);
+      text-align: center;
+      padding: 24px;
+    }
+    .miha-anime-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 9999px;
+      border: 3px solid rgba(244, 114, 182, 0.25);
+      border-top-color: #F472B6;
+      border-right-color: #7FEFBD;
+      animation: miha-spin 1.15s linear infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 32px rgba(244, 114, 182, 0.4), inset 0 0 20px rgba(127, 239, 189, 0.2);
+      margin-bottom: 18px;
+      font-size: 34px;
+    }
+    .miha-anime-title {
+      font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif;
+      font-size: 1.75rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #7FEFBD, #F472B6, #C084FC);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.04em;
+    }
+    .miha-anime-sub {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      color: #d8b4fe;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    @keyframes miha-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="miha-anime-preloader" aria-label="Cargando Agenda Miha">
+      <div class="miha-anime-ring">🌸</div>
+      <div class="miha-anime-title">Agenda Miha ✨</div>
+      <div class="miha-anime-sub">ミハ · 魔法のスタジオ · Cargando mundo anime</div>
+    </div>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
