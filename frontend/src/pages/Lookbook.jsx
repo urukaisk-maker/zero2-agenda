@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
+import { openMihaAIWithPrompt } from '../lib/aiClient';
 
 const FACE_SHAPES = [
   {
@@ -248,6 +249,16 @@ export default function Lookbook() {
           <p className="text-gray-300 text-sm mt-1">
             Guarda tus trabajos favoritos de peluquería, consulta visagismo con tus clientas y prepara ideas para redes.
           </p>
+          <button
+            onClick={() =>
+              openMihaAIWithPrompt(
+                `Crea 2 opciones de copy para Instagram (con hashtags) para un trabajo de peluquería en @miha.es pensado para rostro ${faceInfo.name} y cabello ${textureInfo.name}.`
+              )
+            }
+            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-mint/20 to-rosa/20 border border-rosa/40 text-xs font-semibold text-white hover:border-mint transition-all"
+          >
+            <span>✨</span> Generar copy Instagram con Miha IA
+          </button>
         </div>
         <div className="shrink-0">
           <MihaPet mood={miha.mood} showMessage={true} customMessage={miha.message} />

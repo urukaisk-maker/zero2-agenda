@@ -13,6 +13,7 @@ import { StreliziaParticles, useTheme } from './ThemeSystem';
 import AnimatedBackground from './AnimatedBackground';
 import MihaPet, { useMiha } from './MihaPet';
 import Logo from './Logo';
+import MihaAIChat from './MihaAIChat';
 
 class RouteErrorBoundary extends React.Component {
   constructor(props) {
@@ -53,6 +54,7 @@ export default function Layout() {
   const [vinylExpanded, setVinylExpanded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTrack, setCurrentTrack] = useState(0);
+  const [aiChatOpen, setAiChatOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -128,7 +130,14 @@ export default function Layout() {
         </div>
 
         {/* Usuario y acciones */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setAiChatOpen(true)}
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-mint/20 to-rosa/20 border border-rosa/50 text-white hover:border-mint hover:shadow-[0_0_15px_rgba(127,239,189,0.4)] transition-all text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+          >
+            <span>✨</span>
+            <span>Miha IA</span>
+          </button>
           {user ? (
             <>
               <div className="relative group">
@@ -272,13 +281,13 @@ export default function Layout() {
           animate={{ y: showMobileDock ? 0 : 100 }}
           transition={{ type: 'spring', damping: 20, stiffness: 300 }}
         >
-          <div className="flex justify-around items-center h-16 py-2">
+          <div className="flex items-center h-16 py-2 px-2 gap-1 overflow-x-auto">
             {navItems.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) => `
-                  flex flex-col items-center justify-center w-16 h-14 rounded-xl
+                  flex flex-col items-center justify-center shrink-0 w-16 h-14 rounded-xl
                   transition-all duration-300
                   ${isActive
                     ? 'text-rosa scale-110'
@@ -286,8 +295,8 @@ export default function Layout() {
                   }
                 `}
               >
-                <span className="text-2xl">{item.icon}</span>
-                <span className="text-xs mt-1 font-medium">{item.label}</span>
+                <span className="text-xl">{item.icon}</span>
+                <span className="text-[10px] mt-0.5 font-medium">{item.label}</span>
               </NavLink>
             ))}
           </div>
@@ -303,6 +312,13 @@ export default function Layout() {
 
       {/* Galería de arte conceptual (tecla M 3 veces) */}
       <ArtGallery />
+
+      {/* Asistente local Miha IA */}
+      <MihaAIChat
+        isOpen={aiChatOpen}
+        onOpen={() => setAiChatOpen(true)}
+        onClose={() => setAiChatOpen(false)}
+      />
     </NotificationSystem>
   );
 }

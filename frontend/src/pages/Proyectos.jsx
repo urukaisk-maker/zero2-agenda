@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
+import { openMihaAIWithPrompt } from '../lib/aiClient';
 
 const STATUS_OPTIONS = [
   { id: 'idea', label: '💡 Idea', badge: 'bg-lilac/20 text-lilac border-lilac/40' },
@@ -229,7 +230,17 @@ export default function Proyectos() {
             Organiza tus ideas para el salón, tu web miha.es y tus metas personales paso a paso.
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() =>
+              openMihaAIWithPrompt(
+                'Ayúdame a desglosar en pasos concretos el próximo hito para mi marca miha.es y mi salón de peluquería.'
+              )
+            }
+            className="px-4 py-3 rounded-xl bg-[#0F0A1A]/70 border border-mint/40 text-mint font-semibold text-sm hover:bg-mint/10 transition-all"
+          >
+            ✨ Ideas con Miha IA
+          </button>
           <button
             onClick={() => setShowForm(!showForm)}
             className="px-5 py-3 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold text-sm shadow-[0_0_15px_rgba(244,114,182,0.4)]"

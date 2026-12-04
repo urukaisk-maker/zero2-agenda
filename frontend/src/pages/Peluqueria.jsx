@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
+import { openMihaAIWithPrompt } from '../lib/aiClient';
 
 const QUICK_PRODUCT_QUERIES = [
   { label: 'Champú', query: 'champu cabello' },
@@ -274,6 +275,16 @@ export default function Peluqueria() {
           <p className="text-gray-300 text-sm mt-1">
             Consulta gratuita de productos e ingredientes INCI, guía técnica capilar, colorimetría y fórmulas de clientas.
           </p>
+          <button
+            onClick={() =>
+              openMihaAIWithPrompt(
+                `Soy Miha, peluquera profesional. Estoy viendo el tono base ${toneInfo.level} (${toneInfo.name}) y necesito neutralizar un reflejo ${unwantedTone}. ¿Qué mezcla y matiz recomiendas?`
+              )
+            }
+            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-mint/20 to-rosa/20 border border-rosa/40 text-xs font-semibold text-white hover:border-mint transition-all"
+          >
+            <span>✨</span> Consultar colorimetría con Miha IA
+          </button>
         </div>
         <div className="shrink-0">
           <MihaPet mood={miha.mood} showMessage={true} customMessage={miha.message} />
