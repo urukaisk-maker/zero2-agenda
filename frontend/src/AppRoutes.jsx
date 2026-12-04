@@ -113,6 +113,12 @@ function Login() {
             {error}
           </div>
         )}
+
+        {infoMessage && (
+          <div className="bg-emerald-500/20 border border-emerald-500 text-emerald-200 px-4 py-2 rounded-lg mb-4">
+            {infoMessage}
+          </div>
+        )}
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

@@ -88,6 +88,14 @@ export function AuthProvider({ children }) {
       });
 
       if (error) throw error;
+      if (data?.user) {
+        setUser({
+          id: data.user.id,
+          email: data.user.email,
+          user_metadata: data.user.user_metadata || {},
+          app_metadata: data.user.app_metadata || {},
+        });
+      }
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -115,6 +123,15 @@ export function AuthProvider({ children }) {
       });
 
       if (error) throw error;
+      if (data?.session && data?.user) {
+        setUser({
+          id: data.user.id,
+          email: data.user.email,
+          user_metadata: data.user.user_metadata || {},
+          app_metadata: data.user.app_metadata || {},
+        });
+        return { success: true };
+      }
       return { success: true, message: 'Revisa tu email para confirmar la cuenta' };
     } catch (error) {
       return { success: false, error: error.message };
