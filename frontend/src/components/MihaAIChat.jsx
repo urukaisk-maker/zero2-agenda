@@ -158,7 +158,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
   const quickPrompts = QUICK_PROMPTS_BY_SECTION[section] || QUICK_PROMPTS_BY_SECTION.dashboard;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[9999] flex justify-end bg-black/50 backdrop-blur-xs">
       <div className="w-full max-w-md h-full bg-gradient-to-b from-[#0F0A1A] via-[#1a102b] to-[#0F0A1A] border-l border-rosa/40 shadow-2xl flex flex-col">
         {/* Cabecera */}
         <div className="p-4 border-b border-mint/20 flex items-center justify-between gap-2 bg-[#1a1a2e]/80">

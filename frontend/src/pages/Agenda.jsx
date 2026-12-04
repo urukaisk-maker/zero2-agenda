@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, addDays, addMonths, subMonths, startOfMonth, endOfMonth, parse, isValid, addMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -842,7 +843,7 @@ export default function Agenda() {
       {viewMode === 'week' ? renderWeekView() : renderMonthView()}
 
       {/* Temporizador Pomodoro con diseño de reloj de arena */}
-      <div className="fixed bottom-20 right-4 z-40">
+      <div className="hidden md:block fixed bottom-24 right-4 z-20">
         <div className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-xl p-4 shadow-[0_0_20px_rgba(127,239,189,0.3)] card-hover">
           <div className="text-center">
             <div className="flex items-center justify-center gap-2 mb-2">
@@ -942,30 +943,28 @@ export default function Agenda() {
       {/* Botón flotante de "Añadir tarea rápida" (círculo rosa que palpita) */}
       <motion.button
         onClick={() => openModal(new Date())}
-        className="fixed bottom-20 md:bottom-4 right-4 z-50 w-14 h-14 bg-gradient-to-br from-rosa to-rosa-400 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(244,114,182,0.5)] hover:shadow-[0_0_20px_rgba(244,114,182,0.7)] transition-all card-hover"
+        className="fixed bottom-20 md:bottom-6 right-4 z-20 w-14 h-14 bg-gradient-to-br from-rosa to-rosa-400 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(244,114,182,0.5)] hover:shadow-[0_0_20px_rgba(244,114,182,0.7)] transition-all card-hover"
         animate={{ scale: [1, 1.1, 1] }}
         transition={{ duration: 2, repeat: Infinity }}
         whileHover={{ scale: 1.2 }}
         whileTap={{ scale: 0.9 }}
-        title="Añadir tarea rápida"
+        title="Añadir evento"
       >
         <span className="text-2xl text-white font-bold">+</span>
       </motion.button>
 
-      {/* Modal de añadir evento */}
-      {showModal && (
-        <motion.div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 overflow-y-auto"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+      {/* Modal de añadir evento (renderizado en Portal sobre todo el layout) */}
+      {showModal && createPortal(
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-[9999] p-4 overflow-y-auto"
+          onClick={() => setShowModal(false)}
         >
           <motion.div
-            className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-2xl max-w-md w-full mx-4 my-8 p-6"
-            initial={{ scale: 0.8, opacity: 0 }}
+            className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-mint rounded-2xl max-w-md w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl"
+            initial={{ scale: 0.92, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            transition={{ type: 'spring', damping: 15 }}
+            transition={{ type: 'spring', damping: 20 }}
+            onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-2xl font-bold text-rosa mb-4 title-miha">
               Añadir evento
@@ -1073,7 +1072,8 @@ export default function Agenda() {
               </button>
             </div>
           </motion.div>
-        </motion.div>
+        </div>,
+        document.body
       )}
     </div>
   );
