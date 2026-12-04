@@ -1,11 +1,44 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
 import Diario from './pages/Diario';
 import Agenda from './pages/Agenda';
 import Cocina from './pages/Cocina';
 import Dashboard from './pages/Dashboard';
+import Peluqueria from './pages/Peluqueria';
+import Musica from './pages/Musica';
+import Proyectos from './pages/Proyectos';
+import Lookbook from './pages/Lookbook';
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Error inesperado' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[#0f0f23] text-white p-6">
+          <div className="max-w-md w-full bg-[#1a1a2e] border border-[#ff69b4]/50 rounded-2xl p-6 text-center">
+            <h1 className="text-2xl font-bold text-[#ff69b4] mb-2">Agenda Miha</h1>
+            <p className="text-sm text-gray-300 mb-4">{this.state.message}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#7FEFBD] to-[#ff69b4] text-[#0F0A1A] font-bold text-sm"
+            >
+              Recargar página
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Componente para proteger rutas privadas
 function PrivateRoute({ children }) {
@@ -30,17 +63,28 @@ function PrivateRoute({ children }) {
 }
 
 // Componente de Login con fondo de Zero Two
-function Login() {
-  const { login, loginWithGoogle, register } = useAuth();
+function Login({ initialRegister = false }) {
+  const { user, loading: authLoading, login, loginWithGoogle, register } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
-  const [isRegister, setIsRegister] = React.useState(false);
+  const [isRegister, setIsRegister] = React.useState(initialRegister);
   const [error, setError] = React.useState('');
+  const [infoMessage, setInfoMessage] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsRegister(initialRegister);
+  }, [initialRegister]);
+
+  if (!authLoading && user) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMessage('');
     setLoading(true);
     
     let result;
@@ -52,6 +96,10 @@ function Login() {
     
     if (!result.success) {
       setError(result.error || 'Error de autenticación');
+    } else if (result.message) {
+      setInfoMessage(result.message);
+    } else {
+      navigate('/dashboard', { replace: true });
     }
     
     setLoading(false);
@@ -103,6 +151,9 @@ function Login() {
           <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#ff69b4] to-[#da70d6] drop-shadow-[0_0_10px_rgba(255,105,180,0.7)]">
             Agenda Miha
           </h1>
+          <p className="text-xs text-[#7FEFBD] mt-1">
+            Para Miha Casimiro Marín 💖
+          </p>
           <p className="text-gray-300 mt-2">
             {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
           </p>
@@ -111,6 +162,12 @@ function Login() {
         {error && (
           <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-lg mb-4">
             {error}
+          </div>
+        )}
+
+        {infoMessage && (
+          <div className="bg-emerald-500/20 border border-emerald-500 text-emerald-200 px-4 py-2 rounded-lg mb-4">
+            {infoMessage}
           </div>
         )}
         
@@ -179,27 +236,36 @@ function Login() {
 
 export default function AppRoutes() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Ruta de login */}
-        <Route path="/login" element={<Login />} />
-        
-        {/* Rutas protegidas con Layout */}
-        <Route path="/" element={
-          <PrivateRoute>
-            <Layout />
-          </PrivateRoute>
-        }>
-          <Route index element={<Dashboard />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="diario" element={<Diario />} />
-          <Route path="agenda" element={<Agenda />} />
-          <Route path="cocina" element={<Cocina />} />
-        </Route>
-        
-        {/* Redirección por defecto */}
-        <Route path="*" element={<Navigate to="/diario" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes>
+          {/* Rutas de acceso y registro */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Login initialRegister={true} />} />
+          <Route path="/register" element={<Login initialRegister={true} />} />
+          <Route path="/inicio" element={<Navigate to="/dashboard" replace />} />
+          
+          {/* Rutas protegidas con Layout */}
+          <Route path="/" element={
+            <PrivateRoute>
+              <Layout />
+            </PrivateRoute>
+          }>
+            <Route index element={<Dashboard />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="diario" element={<Diario />} />
+            <Route path="agenda" element={<Agenda />} />
+            <Route path="cocina" element={<Cocina />} />
+            <Route path="peluqueria" element={<Peluqueria />} />
+            <Route path="musica" element={<Musica />} />
+            <Route path="proyectos" element={<Proyectos />} />
+            <Route path="lookbook" element={<Lookbook />} />
+          </Route>
+          
+          {/* Redirección por defecto */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }

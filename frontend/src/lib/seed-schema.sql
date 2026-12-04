@@ -141,6 +141,34 @@ create table if not exists sleep (
   unique (user_id, date)
 );
 
+-- Proyectos y Metas
+create table if not exists projects (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text not null,
+  description text,
+  category text default 'personal',
+  status text default 'idea',
+  priority text default 'media',
+  due_date date,
+  tasks jsonb default '[]'::jsonb,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Lookbook y Portfolio de Peluquería
+create table if not exists lookbook_items (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text not null,
+  technique text,
+  hair_type text,
+  face_shape text,
+  image_url text,
+  notes text,
+  is_favorite boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
 -- ============================================================================
 -- 3. ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -155,6 +183,8 @@ alter table task_completion enable row level security;
 alter table transactions enable row level security;
 alter table goals enable row level security;
 alter table sleep enable row level security;
+alter table projects enable row level security;
+alter table lookbook_items enable row level security;
 
 -- ============================================================================
 -- 4. POLÍTICAS DE SEGURIDAD (cada usuario ve solo sus datos)
@@ -226,6 +256,34 @@ create policy "Users can create their own sleep" on sleep for insert with check 
 create policy "Users can update their own sleep" on sleep for update using (auth.uid() = user_id);
 create policy "Users can delete their own sleep" on sleep for delete using (auth.uid() = user_id);
 
+-- projects
+create policy "Users can view their own projects" on projects for select using (auth.uid() = user_id);
+create policy "Users can create their own projects" on projects for insert with check (auth.uid() = user_id);
+create policy "Users can update their own projects" on projects for update using (auth.uid() = user_id);
+create policy "Users can delete their own projects" on projects for delete using (auth.uid() = user_id);
+
+-- lookbook_items
+create policy "Users can view their own lookbook items" on lookbook_items for select using (auth.uid() = user_id);
+create policy "Users can create their own lookbook items" on lookbook_items for insert with check (auth.uid() = user_id);
+create policy "Users can update their own lookbook items" on lookbook_items for update using (auth.uid() = user_id);
+create policy "Users can delete their own lookbook items" on lookbook_items for delete using (auth.uid() = user_id);
+
+-- salon_clients
+create table if not exists salon_clients (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  name text not null,
+  service text default 'Color + Matiz',
+  formula text not null,
+  oxidant text default '20 Vol · 35 min',
+  porosity text default 'Media',
+  visit_date text,
+  notes text,
+  created_at timestamptz default now()
+);
+alter table salon_clients enable row level security;
+create policy "Users can manage own salon_clients" on salon_clients for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- ============================================================================
 -- 5. ÍNDICES (para rendimiento)
 -- ============================================================================
@@ -233,3 +291,4 @@ create index if not exists idx_events_user_date on events(user_id, date);
 create index if not exists idx_diary_user_created on diary_entries(user_id, created_at desc);
 create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
 create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
+create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);

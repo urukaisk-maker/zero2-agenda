@@ -83,27 +83,47 @@ export default function Cocina() {
     }
   };
 
-  // Buscar recetas en Spoonacular
+  // Buscar recetas (Spoonacular si hay API key, si no TheMealDB gratuita)
   const searchRecipes = async () => {
     if (!searchQuery.trim()) return;
     setLoading(true);
     miha.setCooking('¡Deja que Miha revuelva la olla! 🍳');
 
     try {
-      const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY || 'YOUR_API_KEY';
-      const response = await fetch(
-        `https://api.spoonacular.com/recipes/complexSearch?query=${encodeURIComponent(searchQuery)}&apiKey=${apiKey}&number=12`
-      );
-
-      if (!response.ok) throw new Error('Error en la búsqueda');
-
-      const data = await response.json();
-
-      if (data.results && data.results.length > 0) {
-        setRecipes(data.results);
-      } else {
-        setRecipes([MOCK_RECIPE]);
+      const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY;
+      if (apiKey && apiKey !== 'YOUR_API_KEY') {
+        const response = await fetch(
+          `https://api.spoonacular.com/recipes/complexSearch?query=${encodeURIComponent(searchQuery)}&apiKey=${apiKey}&number=12`
+        );
+        if (!response.ok) throw new Error('Error en la búsqueda');
+        const data = await response.json();
+        if (data.results && data.results.length > 0) {
+          setRecipes(data.results);
+          return;
+        }
       }
+
+      // API gratuita TheMealDB (sin API key requerida)
+      const mealRes = await fetch(
+        `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(searchQuery)}`
+      );
+      if (mealRes.ok) {
+        const mealData = await mealRes.json();
+        if (mealData.meals && mealData.meals.length > 0) {
+          setRecipes(
+            mealData.meals.slice(0, 12).map((meal) => ({
+              id: meal.idMeal,
+              title: meal.strMeal,
+              image: meal.strMealThumb,
+              source: 'themealdb',
+              rawMeal: meal,
+            }))
+          );
+          return;
+        }
+      }
+
+      setRecipes([MOCK_RECIPE]);
     } catch (error) {
       console.error('Error buscando recetas:', error);
       setRecipes([MOCK_RECIPE]);
@@ -113,19 +133,71 @@ export default function Cocina() {
     }
   };
 
+  // Convertir receta de TheMealDB al formato interno
+  const mapMealDbToRecipe = (meal) => {
+    const extendedIngredients = [];
+    for (let i = 1; i <= 20; i++) {
+      const ing = meal[`strIngredient${i}`];
+      const measure = meal[`strMeasure${i}`];
+      if (ing && ing.trim()) {
+        extendedIngredients.push({
+          name: ing.trim(),
+          amount: measure ? measure.trim() : '',
+          unit: '',
+        });
+      }
+    }
+    return {
+      id: meal.idMeal,
+      title: meal.strMeal,
+      image: meal.strMealThumb,
+      readyInMinutes: 30,
+      summary: `${meal.strCategory || 'Receta'} · ${meal.strArea || 'Internacional'}`,
+      extendedIngredients,
+      instructions: meal.strInstructions || '',
+    };
+  };
+
   // Obtener detalles de receta
   const getRecipeDetails = async (recipeId) => {
     setLoading(true);
     try {
-      const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY || 'YOUR_API_KEY';
-      const response = await fetch(
-        `https://api.spoonacular.com/recipes/${recipeId}/information?apiKey=${apiKey}`
+      const localFound = recipes.find((r) => String(r.id) === String(recipeId));
+      if (localFound?.rawMeal) {
+        setSelectedRecipe(mapMealDbToRecipe(localFound.rawMeal));
+        setShowDetailModal(true);
+        setTranslatedInstructions('');
+        return;
+      }
+
+      const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY;
+      if (apiKey && apiKey !== 'YOUR_API_KEY') {
+        const response = await fetch(
+          `https://api.spoonacular.com/recipes/${recipeId}/information?apiKey=${apiKey}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setSelectedRecipe(data);
+          setShowDetailModal(true);
+          setTranslatedInstructions('');
+          return;
+        }
+      }
+
+      const mealRes = await fetch(
+        `https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(recipeId)}`
       );
+      if (mealRes.ok) {
+        const mealData = await mealRes.json();
+        if (mealData.meals?.[0]) {
+          setSelectedRecipe(mapMealDbToRecipe(mealData.meals[0]));
+          setShowDetailModal(true);
+          setTranslatedInstructions('');
+          return;
+        }
+      }
 
-      if (!response.ok) throw new Error('Error obteniendo detalles');
-
-      const data = await response.json();
-      setSelectedRecipe(data);
+      setSelectedRecipe(MOCK_RECIPE);
       setShowDetailModal(true);
       setTranslatedInstructions('');
     } catch (error) {
@@ -263,9 +335,15 @@ export default function Cocina() {
     if (!user) return;
 
     try {
+      await supabase
+        .from('meal_plan')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('day', day);
+
       const { error } = await supabase
         .from('meal_plan')
-        .upsert({
+        .insert({
           user_id: user.id,
           day: day,
           recipe_id: parseInt(recipeId),

@@ -4,6 +4,7 @@ import { format, subDays, startOfWeek, eachDayOfInterval, parseISO, differenceIn
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { useTheme } from './ThemeSystem';
+import { useMiha } from './MihaPet';
 
 // Mini-rutinas de estiramientos (2 minutos cada una)
 const STRETCH_ROUTINES = [
@@ -86,7 +87,9 @@ const SLEEP_MESSAGES = [
   'Descansa, que Miha vigila mientras sueñas',
 ];
 
-export default function WellnessCenter({ user, miha }) {
+export default function WellnessCenter({ user, miha: propMiha }) {
+  const internalMiha = useMiha();
+  const miha = propMiha || internalMiha;
   const [activeSection, setActiveSection] = useState('pauses'); // 'pauses', 'mood', 'meditation', 'sleep'
   const [showStretch, setShowStretch] = useState(false);
   const [currentRoutine, setCurrentRoutine] = useState(null);
@@ -133,7 +136,7 @@ export default function WellnessCenter({ user, miha }) {
   }, []);
 
   const loadSleepData = async () => {
-    if (!user) return;
+    if (!user || !supabase) return;
     try {
       const { data, error } = await supabase
         .from('sleep')
@@ -216,6 +219,10 @@ export default function WellnessCenter({ user, miha }) {
   // Guardar registro de sueño
   const saveSleep = async () => {
     if (!user) return;
+    if (!supabase) {
+      miha.setHappy('¡Sueño registrado localmente! Miha te desea dulces sueños');
+      return;
+    }
     try {
       const { error } = await supabase
         .from('sleep')
@@ -237,7 +244,7 @@ export default function WellnessCenter({ user, miha }) {
 
   // Verificar estado de ánimo y sugerir bienestar
   const checkMoodAndSuggest = async () => {
-    if (!user) return;
+    if (!user || !supabase) return;
     try {
       // Obtener las últimas 7 entradas del diario
       const { data, error } = await supabase

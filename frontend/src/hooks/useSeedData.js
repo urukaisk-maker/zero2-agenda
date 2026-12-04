@@ -59,19 +59,23 @@ const MOCK_RECIPE_ID = 716429; // ID de Spoonacular (Tortilla de patatas)
  * @param {object} user - El usuario autenticado
  * @returns {object} { hasSeeded, isSeeding, error }
  */
+// Evitar doble seeding concurrente (e.g. React.StrictMode)
+const activeSeedUsers = new Set();
+
 export function useSeedData(user) {
   const [hasSeeded, setHasSeeded] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   const [error, setError] = useState(null);
 
   const checkAndSeed = useCallback(async () => {
-    if (!user || hasSeeded || isSeeding) return;
+    if (!user || hasSeeded || isSeeding || activeSeedUsers.has(user.id)) return;
 
     if (!supabase) {
       setHasSeeded(true);
       return;
     }
 
+    activeSeedUsers.add(user.id);
     setIsSeeding(true);
     setError(null);
 
