@@ -105,6 +105,42 @@ create table if not exists task_completion (
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
 
+-- Transacciones financieras (Klaxo-Coins)
+create table if not exists transactions (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  amount numeric not null,
+  type text not null,
+  category text,
+  description text,
+  date date,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Metas de ahorro (Klaxo-Coins)
+create table if not exists goals (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  name text not null,
+  target_amount numeric not null,
+  current_amount numeric default 0,
+  target_date date,
+  icon text default '💰',
+  unlocked boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Registro de sueño (WellnessCenter)
+create table if not exists sleep (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  date date not null,
+  hours numeric,
+  quality integer,
+  "createdAt" timestamp with time zone default timezone('utc'::text, now()),
+  unique (user_id, date)
+);
+
 -- ============================================================================
 -- 3. ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -116,6 +152,9 @@ alter table habits enable row level security;
 alter table recipes enable row level security;
 alter table meal_plan enable row level security;
 alter table task_completion enable row level security;
+alter table transactions enable row level security;
+alter table goals enable row level security;
+alter table sleep enable row level security;
 
 -- ============================================================================
 -- 4. POLÍTICAS DE SEGURIDAD (cada usuario ve solo sus datos)
@@ -168,6 +207,24 @@ create policy "Users can view their own task completions" on task_completion for
 create policy "Users can create their own task completions" on task_completion for insert with check (auth.uid() = user_id);
 create policy "Users can update their own task completions" on task_completion for update using (auth.uid() = user_id);
 create policy "Users can delete their own task completions" on task_completion for delete using (auth.uid() = user_id);
+
+-- transactions
+create policy "Users can view their own transactions" on transactions for select using (auth.uid() = user_id);
+create policy "Users can create their own transactions" on transactions for insert with check (auth.uid() = user_id);
+create policy "Users can update their own transactions" on transactions for update using (auth.uid() = user_id);
+create policy "Users can delete their own transactions" on transactions for delete using (auth.uid() = user_id);
+
+-- goals
+create policy "Users can view their own goals" on goals for select using (auth.uid() = user_id);
+create policy "Users can create their own goals" on goals for insert with check (auth.uid() = user_id);
+create policy "Users can update their own goals" on goals for update using (auth.uid() = user_id);
+create policy "Users can delete their own goals" on goals for delete using (auth.uid() = user_id);
+
+-- sleep
+create policy "Users can view their own sleep" on sleep for select using (auth.uid() = user_id);
+create policy "Users can create their own sleep" on sleep for insert with check (auth.uid() = user_id);
+create policy "Users can update their own sleep" on sleep for update using (auth.uid() = user_id);
+create policy "Users can delete their own sleep" on sleep for delete using (auth.uid() = user_id);
 
 -- ============================================================================
 -- 5. ÍNDICES (para rendimiento)

@@ -15,7 +15,7 @@ export default function Habits({ token }) {
 
   async function fetchHabits() {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/habits`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/habits`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -28,7 +28,7 @@ export default function Habits({ token }) {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/habits`, {
+      await fetch(`${import.meta.env.VITE_API_URL || ''}/api/habits`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(formData)
@@ -42,7 +42,7 @@ export default function Habits({ token }) {
   }
 
   async function completeHabit(habit) {
-    await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/habits/${habit.id}/complete`, {
+    await fetch(`${import.meta.env.VITE_API_URL || ''}/api/habits/${habit.id}/complete`, {
       method: 'PUT',
       headers: { 'Authorization': `Bearer ${token}` }
     });

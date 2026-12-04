@@ -22,7 +22,7 @@ export default function Diary({ token }) {
 
   async function fetchEntries() {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/diary`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/diary`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -36,7 +36,7 @@ export default function Diary({ token }) {
     if (!currentEntry.trim()) return;
     setLoading(true);
     try {
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/diary`, {
+      await fetch(`${import.meta.env.VITE_API_URL || ''}/api/diary`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ date: selectedDate, content: currentEntry, mood })

@@ -114,15 +114,21 @@ export default function TimeCapsule({ user, miha }) {
         miha.setHappy(randomMsg);
 
         // Marcar como desbloqueada en la base de datos
-        supabase
-          .from('time_capsules')
-          .update({ is_locked: false })
-          .eq('id', capsule.id)
-          .then(() => {
-            setCapsules(prev => prev.map(c =>
-              c.id === capsule.id ? { ...c, is_locked: false } : c
-            ));
-          });
+        if (supabase) {
+          supabase
+            .from('time_capsules')
+            .update({ is_locked: false })
+            .eq('id', capsule.id)
+            .then(() => {
+              setCapsules(prev => prev.map(c =>
+                c.id === capsule.id ? { ...c, is_locked: false } : c
+              ));
+            });
+        } else {
+          setCapsules(prev => prev.map(c =>
+            c.id === capsule.id ? { ...c, is_locked: false } : c
+          ));
+        }
       }
     });
 

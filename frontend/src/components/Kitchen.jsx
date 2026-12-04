@@ -15,7 +15,7 @@ export default function Kitchen({ token }) {
 
   async function fetchRecipes() {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/recipes`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/recipes`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -28,7 +28,7 @@ export default function Kitchen({ token }) {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/recipes`, {
+      await fetch(`${import.meta.env.VITE_API_URL || ''}/api/recipes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({

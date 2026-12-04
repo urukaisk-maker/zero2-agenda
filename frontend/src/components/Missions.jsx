@@ -13,7 +13,7 @@ export default function Missions({ token }) {
 
   async function fetchMissions() {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/missions`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/missions`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -26,7 +26,7 @@ export default function Missions({ token }) {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/missions`, {
+      await fetch(`${import.meta.env.VITE_API_URL || ''}/api/missions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(formData)
@@ -40,7 +40,7 @@ export default function Missions({ token }) {
   }
 
   async function completeMission(mission) {
-    await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/missions/${mission.id}`, {
+    await fetch(`${import.meta.env.VITE_API_URL || ''}/api/missions/${mission.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({ status: 'completed' })

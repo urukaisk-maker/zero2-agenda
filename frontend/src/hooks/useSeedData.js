@@ -67,6 +67,11 @@ export function useSeedData(user) {
   const checkAndSeed = useCallback(async () => {
     if (!user || hasSeeded || isSeeding) return;
 
+    if (!supabase) {
+      setHasSeeded(true);
+      return;
+    }
+
     setIsSeeding(true);
     setError(null);
 
