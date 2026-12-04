@@ -1,0 +1,127 @@
+<div align="center">
+
+<img src="frontend/public/assets/anime-sakura-sky.webp" alt="Agenda Miha · Mundo Anime" width="100%" />
+
+# 🌸 Agenda Miha · Miha.es ✨
+
+**Espacio personal anime, agenda inteligente y estudio de peluquería profesional**  
+*Un regalo creado con todo el cariño para **Miha Casimiro Marín** 💖✂️*
+
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-17_Tablas_RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Ready_PWA-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
+
+</div>
+
+---
+
+## ✨ ¿Qué es Agenda Miha?
+
+**Agenda Miha (`miha.es`)** es una aplicación web progresiva (PWA) con estética anime neón (*sakura, menta y lila*), pensada para unir en un solo lugar la vida personal, la creatividad musical y la gestión profesional de peluquería y colorimetría de Miha.
+
+Cuenta con sincronización en la nube mediante **Supabase** (con Row Level Security por usuario), integración con **Google Calendar**, **Music Studio** persistente y el asistente **✨ Miha IA** listo para usar en todo momento sin necesidad de configurar claves API.
+
+---
+
+## 🌟 Secciones y Funcionalidades
+
+| Sección | Ruta | Qué incluye |
+| :--- | :--- | :--- |
+| **🌸 Portada Anime & Acceso** | `/portada`, `/login`, `/registro` | Hoja de personaje holográfica con dedicatoria especial (`💌`), canvas interactivo de pétalos sakura y estrellas fugaces, 3 moods (*Sakura Darling*, *Cyber Tokyo*, *Noche Estelar*), medidor de contraseña y acceso con Email o Google. |
+| **🏠 Inicio** | `/dashboard` | Panel diario personalizado, resumen de tareas, rachas de hábitos y accesos directos a todos los módulos. |
+| **📒 Diario** | `/diario` | Entradas privadas con estado de ánimo, etiquetas, multimedia y cápsula del tiempo. |
+| **📅 Agenda & Calendar** | `/agenda` | Vista semanal/mensual, temporizador Pomodoro, festivos de España, importación/exportación `.ics`, enlaces 1-clic y sincronización OAuth con **Google Calendar**. |
+| **🍳 Cocina** | `/cocina` | Recetario, planificador semanal de menús y buscador de ideas. |
+| **✂️ Peluquería Pro** | `/peluqueria` | Fichas técnicas de clientas y fórmulas de tinte (`salon_clients`), **múltiples temporizadores simultáneos**, calculadora de mezcla tinte/oxidante, diccionario capilar, analizador INCI y ayudante IA por clienta. |
+| **💼 Caja, Tarifas & Stock** | `/salon` | Caja diaria/mensual (`salon_transactions`) con exportación CSV, control de stock de tintes/productos (`salon_stock`) con alertas de reposición + lista de pedido IA, y carta de precios editable. |
+| **🎵 Music Studio** | `/musica` | Reproductor persistente con **IndexedDB** para archivos propios, ecualizador, embeds de Spotify/YouTube y barra flotante global sincronizada en toda la app. |
+| **📋 Proyectos** | `/proyectos` | Tablero de proyectos personales, objetivos del salón y evolución de `miha.es`. |
+| **✨ Lookbook & Visagismo** | `/lookbook` | Portfolio visual de estilos, notas de visagismo e inspiración para clientas. |
+| **✈️ Viajes & Deseos** | `/viajes` | Escapadas soñadas y wishlist con barra de progreso de ahorro (`+25€` rápido) e ideas de itinerario con Miha IA. |
+
+---
+
+## 🤖 Miha IA (Siempre Activa, Sin API Key)
+
+El botón **`✨ Miha IA`** de la cabecera (y los asistentes contextuales en Peluquería, Caja & Stock y Viajes) funcionan mediante una cascada inteligente de 3 niveles en `frontend/src/lib/aiClient.js` para que Miha pueda preguntar sobre colorimetría, retoques, recetas, organización o viajes sin bloqueos ni configuración manual.
+
+---
+
+## 🛠️ Stack Tecnológico
+
+- **Frontend:** React 18, React Router v6, Vite 5, Tailwind CSS v4, Framer Motion, Chart.js, date-fns, canvas-confetti.
+- **Base de datos y Auth:** Supabase (`Auth` Email + Google OAuth con scopes de Calendar, más **17 tablas** protegidas con RLS definidas en `frontend/src/lib/seed-schema.sql`).
+- **Almacenamiento local offline/caché:** `IndexedDB` (audio) y `localStorage` (preferencias, hábitos y respaldo local).
+- **Despliegue & PWA:** `vercel.json` en raíz y `frontend/public/manifest.webmanifest` con soporte instalable en móvil y escritorio.
+
+### Tablas de Supabase (`frontend/src/lib/seed-schema.sql`)
+`events` · `diary_entries` · `time_capsules` · `missions` · `habits` · `recipes` · `meal_plan` · `task_completion` · `transactions` · `goals` · `sleep` · `projects` · `lookbook_items` · `salon_clients` · `salon_transactions` · `salon_stock` · `wishlist_trips`
+
+---
+
+## 🚀 Instalación y Desarrollo Local
+
+### 1. Clonar e instalar dependencias
+```bash
+git clone https://github.com/urukaisk-maker/zero2-agenda.git
+cd zero2-agenda/frontend
+npm install
+```
+
+### 2. Configurar variables de entorno
+Crea `frontend/.env.local` tomando como base `frontend/.env.example`:
+```env
+VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
+VITE_SUPABASE_ANON_KEY=tu_supabase_anon_key
+```
+
+### 3. Esquema de base de datos en Supabase
+Ejecuta el contenido de `frontend/src/lib/seed-schema.sql` en el **SQL Editor** de tu proyecto de Supabase para crear las 17 tablas y sus políticas RLS.
+
+### 4. Arrancar en desarrollo
+```bash
+npm run dev
+```
+La aplicación quedará disponible en `http://localhost:5173`.
+
+---
+
+## 🌐 Despliegue en Vercel (`miha.es`)
+
+El repositorio ya incluye `vercel.json` en la raíz configurado para construir `frontend/` automáticamente (`cd frontend && npm run build` -> `frontend/dist`) con rewrites SPA y cabeceras de seguridad.
+
+1. Importa el repositorio en **Vercel**.
+2. Añade las variables de entorno en **Settings → Environment Variables**:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Conecta el dominio **`miha.es`** en Vercel y añádelo a **Authentication → URL Configuration** (`Site URL` y `Redirect URLs`) en Supabase.
+
+---
+
+## 📂 Estructura Principal
+
+```text
+zero2-agenda/
+├── vercel.json                        # Configuración de build y rutas SPA en Vercel
+├── frontend/
+│   ├── index.html                     # Entrada HTML con preloader y fuentes anime
+│   ├── public/
+│   │   ├── manifest.webmanifest       # Manifiesto PWA (Agenda Miha)
+│   │   └── assets/                    # Ilustraciones anime (.webp) e iconos SVG
+│   └── src/
+│       ├── AppRoutes.jsx              # Rutas públicas/anime y rutas privadas protegidas
+│       ├── contexts/                  # AuthContext (Supabase + Google) y MusicContext
+│       ├── components/                # Layout, FloatingControlBar, CustomCursor, MihaAIChat...
+│       ├── hooks/                     # useSeedData, useHabitTracker, useFocusMode...
+│       ├── lib/                       # supabase.js, aiClient.js, googleCalendar.js, seed-schema.sql
+│       └── pages/                     # AnimeAuthPage, Dashboard, Agenda, Peluqueria, SalonCaja, ViajesDeseos...
+└── backend/                           # Servidor Express auxiliar (opcional)
+```
+
+---
+
+<div align="center">
+  <sub>Hecho con cariño para <strong>Miha Casimiro Marín</strong> · <a href="https://miha.es">Miha.es</a> 🌸✨</sub>
+</div>
