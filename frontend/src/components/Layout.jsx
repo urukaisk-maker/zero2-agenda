@@ -54,6 +54,7 @@ export default function Layout() {
     { path: '/agenda', label: 'Agenda', icon: '📅', customIcon: 'calendar-star' },
     { path: '/cocina', label: 'Cocina', icon: '🍳', customIcon: 'pot-heart' },
     { path: '/peluqueria', label: 'Peluquería', icon: '✂️', customIcon: 'scissors-star' },
+    { path: '/musica', label: 'Música', icon: '🎵', customIcon: 'music-note' },
   ];
 
   // Variantes de animación para transición de página (entrada desde abajo con opacidad y escala)
@@ -180,6 +181,12 @@ export default function Layout() {
                   <div className="relative">
                     <span>✂️</span>
                     <div className="absolute -top-1 -right-1 text-xs">✨</div>
+                  </div>
+                )}
+                {item.customIcon === 'music-note' && (
+                  <div className="relative">
+                    <span>🎵</span>
+                    <div className="absolute -top-1 -right-1 text-xs">💖</div>
                   </div>
                 )}
               </NavLink>

@@ -7,6 +7,7 @@ import Agenda from './pages/Agenda';
 import Cocina from './pages/Cocina';
 import Dashboard from './pages/Dashboard';
 import Peluqueria from './pages/Peluqueria';
+import Musica from './pages/Musica';
 
 // Componente para proteger rutas privadas
 function PrivateRoute({ children }) {
@@ -206,6 +207,7 @@ export default function AppRoutes() {
           <Route path="agenda" element={<Agenda />} />
           <Route path="cocina" element={<Cocina />} />
           <Route path="peluqueria" element={<Peluqueria />} />
+          <Route path="musica" element={<Musica />} />
         </Route>
         
         {/* Redirección por defecto */}
