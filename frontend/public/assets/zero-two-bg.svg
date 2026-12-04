@@ -1,0 +1,28 @@
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f0f23"/>
+      <stop offset="25%" stop-color="#1a1a2e"/>
+      <stop offset="50%" stop-color="#2a1a3e"/>
+      <stop offset="75%" stop-color="#3a1a4e"/>
+      <stop offset="100%" stop-color="#4a1a5e"/>
+    </linearGradient>
+    <radialGradient id="pinkGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(255,105,180,0.15)"/>
+      <stop offset="50%" stop-color="rgba(218,112,214,0.1)"/>
+      <stop offset="100%" stop-color="rgba(186,143,206,0.05)"/>
+    </radialGradient>
+    <radialGradient id="pinkGlow2" cx="30%" cy="30%" r="40%">
+      <stop offset="0%" stop-color="rgba(255,105,180,0.1)"/>
+      <stop offset="100%" stop-color="rgba(255,105,180,0)"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bgGradient)"/>
+  <circle cx="1400" cy="300" r="300" fill="url(#pinkGlow2)"/>
+  <circle cx="500" cy="800" r="250" fill="url(#pinkGlow)"/>
+  <circle cx="1600" cy="700" r="200" fill="url(#pinkGlow2)"/>
+  <circle cx="300" cy="200" r="150" fill="url(#pinkGlow)"/>
+  <circle cx="1000" cy="100" r="100" fill="url(#pinkGlow2)"/>
+  <circle cx="800" cy="900" r="180" fill="url(#pinkGlow)"/>
+</svg>

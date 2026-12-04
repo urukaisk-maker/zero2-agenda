@@ -1,0 +1,178 @@
+-- ============================================================================
+-- Zero Two Agenda - Supabase Schema & Seed Script
+-- ============================================================================
+-- Ejecuta este script completo en el editor SQL de Supabase.
+-- Crea todas las tablas necesarias, habilita RLS con políticas de seguridad
+-- y prepara la base de datos para el seeding automático desde el frontend.
+-- ============================================================================
+
+-- ============================================================================
+-- 1. EXTENSIONES
+-- ============================================================================
+create extension if not exists "uuid-ossp";
+
+-- ============================================================================
+-- 2. TABLAS
+-- ============================================================================
+
+-- Eventos / Tareas
+create table if not exists events (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text,
+  description text,
+  date date,
+  start_time time,
+  end_time time,
+  category text,
+  priority text,
+  reminder boolean default false,
+  completed boolean default false,
+  recurring boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Entradas del diario
+create table if not exists diary_entries (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text,
+  content text,
+  mood text,
+  date date,
+  media jsonb default '[]'::jsonb,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Time Capsules (cartas al futuro)
+create table if not exists time_capsules (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  content text,
+  unlock_date date,
+  is_locked boolean default true,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Misiones
+create table if not exists missions (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text,
+  description text,
+  points integer,
+  completed boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Hábitos
+create table if not exists habits (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text,
+  description text,
+  streak integer default 0,
+  completed boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Recetas
+create table if not exists recipes (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text,
+  ingredients text[],
+  instructions text,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Plan de comidas semanal
+create table if not exists meal_plan (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  day text,
+  recipe_id integer,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Completar tareas (tabla alternativa para tracking de progreso)
+create table if not exists task_completion (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  event_id uuid references events not null,
+  completed boolean default false,
+  completed_at timestamp with time zone,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- ============================================================================
+-- 3. ROW LEVEL SECURITY (RLS)
+-- ============================================================================
+alter table events enable row level security;
+alter table diary_entries enable row level security;
+alter table time_capsules enable row level security;
+alter table missions enable row level security;
+alter table habits enable row level security;
+alter table recipes enable row level security;
+alter table meal_plan enable row level security;
+alter table task_completion enable row level security;
+
+-- ============================================================================
+-- 4. POLÍTICAS DE SEGURIDAD (cada usuario ve solo sus datos)
+-- ============================================================================
+
+-- events
+create policy "Users can view their own events" on events for select using (auth.uid() = user_id);
+create policy "Users can create their own events" on events for insert with check (auth.uid() = user_id);
+create policy "Users can update their own events" on events for update using (auth.uid() = user_id);
+create policy "Users can delete their own events" on events for delete using (auth.uid() = user_id);
+
+-- diary_entries
+create policy "Users can view their own diary entries" on diary_entries for select using (auth.uid() = user_id);
+create policy "Users can create their own diary entries" on diary_entries for insert with check (auth.uid() = user_id);
+create policy "Users can update their own diary entries" on diary_entries for update using (auth.uid() = user_id);
+create policy "Users can delete their own diary entries" on diary_entries for delete using (auth.uid() = user_id);
+
+-- time_capsules
+create policy "Users can view their own time capsules" on time_capsules for select using (auth.uid() = user_id);
+create policy "Users can create their own time capsules" on time_capsules for insert with check (auth.uid() = user_id);
+create policy "Users can update their own time capsules" on time_capsules for update using (auth.uid() = user_id);
+create policy "Users can delete their own time capsules" on time_capsules for delete using (auth.uid() = user_id);
+
+-- missions
+create policy "Users can view their own missions" on missions for select using (auth.uid() = user_id);
+create policy "Users can create their own missions" on missions for insert with check (auth.uid() = user_id);
+create policy "Users can update their own missions" on missions for update using (auth.uid() = user_id);
+create policy "Users can delete their own missions" on missions for delete using (auth.uid() = user_id);
+
+-- habits
+create policy "Users can view their own habits" on habits for select using (auth.uid() = user_id);
+create policy "Users can create their own habits" on habits for insert with check (auth.uid() = user_id);
+create policy "Users can update their own habits" on habits for update using (auth.uid() = user_id);
+create policy "Users can delete their own habits" on habits for delete using (auth.uid() = user_id);
+
+-- recipes
+create policy "Users can view their own recipes" on recipes for select using (auth.uid() = user_id);
+create policy "Users can create their own recipes" on recipes for insert with check (auth.uid() = user_id);
+create policy "Users can update their own recipes" on recipes for update using (auth.uid() = user_id);
+create policy "Users can delete their own recipes" on recipes for delete using (auth.uid() = user_id);
+
+-- meal_plan
+create policy "Users can view their own meal plan" on meal_plan for select using (auth.uid() = user_id);
+create policy "Users can create their own meal plan" on meal_plan for insert with check (auth.uid() = user_id);
+create policy "Users can update their own meal plan" on meal_plan for update using (auth.uid() = user_id);
+create policy "Users can delete their own meal plan" on meal_plan for delete using (auth.uid() = user_id);
+
+-- task_completion
+create policy "Users can view their own task completions" on task_completion for select using (auth.uid() = user_id);
+create policy "Users can create their own task completions" on task_completion for insert with check (auth.uid() = user_id);
+create policy "Users can update their own task completions" on task_completion for update using (auth.uid() = user_id);
+create policy "Users can delete their own task completions" on task_completion for delete using (auth.uid() = user_id);
+
+-- ============================================================================
+-- 5. ÍNDICES (para rendimiento)
+-- ============================================================================
+create index if not exists idx_events_user_date on events(user_id, date);
+create index if not exists idx_diary_user_created on diary_entries(user_id, created_at desc);
+create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
+create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
