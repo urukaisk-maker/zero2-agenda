@@ -76,7 +76,7 @@ export default function FloatingControlBar() {
 
   return (
     <motion.div
-      className={`fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-4 ${
+      className={`fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-20 md:pb-4 ${
         isVisible || showMixer ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
       initial={{ y: 100, opacity: 0 }}

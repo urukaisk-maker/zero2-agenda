@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
 
@@ -135,15 +136,81 @@ export default function Peluqueria() {
   });
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        setClients(JSON.parse(saved));
+    let active = true;
+    const loadClients = async () => {
+      let localList = [];
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) localList = JSON.parse(saved);
+      } catch {
+        localList = [];
       }
-    } catch {
-      setClients([]);
-    }
-  }, [storageKey]);
+
+      if (supabase && user) {
+        const { data, error } = await supabase
+          .from('salon_clients')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (!error && active) {
+          if (data && data.length > 0) {
+            const normalized = data.map((row) => ({
+              id: row.id,
+              name: row.name,
+              service: row.service,
+              formula: row.formula,
+              oxidant: row.oxidant,
+              porosity: row.porosity,
+              date: row.visit_date || format(new Date(row.created_at), 'dd/MM/yyyy', { locale: es }),
+              notes: row.notes || '',
+            }));
+            setClients(normalized);
+            localStorage.setItem(storageKey, JSON.stringify(normalized));
+            return;
+          } else if (localList.length > 0) {
+            // Migrar fichas locales previas a Supabase automáticamente
+            const rowsToInsert = localList.map((c) => ({
+              user_id: user.id,
+              name: c.name,
+              service: c.service || 'Color + Matiz',
+              formula: c.formula,
+              oxidant: c.oxidant || '20 Vol · 35 min',
+              porosity: c.porosity || 'Media',
+              visit_date: c.date || format(new Date(), 'dd/MM/yyyy', { locale: es }),
+              notes: c.notes || '',
+            }));
+            const { data: inserted } = await supabase
+              .from('salon_clients')
+              .insert(rowsToInsert)
+              .select();
+            if (inserted && active) {
+              const normalized = inserted.map((row) => ({
+                id: row.id,
+                name: row.name,
+                service: row.service,
+                formula: row.formula,
+                oxidant: row.oxidant,
+                porosity: row.porosity,
+                date: row.visit_date,
+                notes: row.notes || '',
+              }));
+              setClients(normalized);
+              localStorage.setItem(storageKey, JSON.stringify(normalized));
+              return;
+            }
+          }
+        }
+      }
+
+      if (active) setClients(localList);
+    };
+
+    loadClients();
+    return () => {
+      active = false;
+    };
+  }, [storageKey, user]);
 
   useEffect(() => {
     searchProducts('mascarilla capilar');
@@ -222,15 +289,47 @@ export default function Peluqueria() {
     }
   };
 
-  // 3. Guardar ficha de clienta
-  const saveClientRecord = (e) => {
+  // 3. Guardar ficha de clienta (sincronizada con Supabase + respaldo local)
+  const saveClientRecord = async (e) => {
     e.preventDefault();
     if (!newClient.name.trim() || !newClient.formula.trim()) return;
-    const entry = {
-      id: Date.now().toString(),
+    const visitDate = format(new Date(), 'dd/MM/yyyy', { locale: es });
+    let entry = {
+      id: `local-${Date.now()}`,
       ...newClient,
-      date: format(new Date(), 'dd/MM/yyyy', { locale: es }),
+      date: visitDate,
     };
+
+    if (supabase && user) {
+      const { data, error } = await supabase
+        .from('salon_clients')
+        .insert({
+          user_id: user.id,
+          name: newClient.name.trim(),
+          service: newClient.service,
+          formula: newClient.formula.trim(),
+          oxidant: newClient.oxidant,
+          porosity: newClient.porosity,
+          visit_date: visitDate,
+          notes: newClient.notes.trim(),
+        })
+        .select()
+        .single();
+
+      if (!error && data) {
+        entry = {
+          id: data.id,
+          name: data.name,
+          service: data.service,
+          formula: data.formula,
+          oxidant: data.oxidant,
+          porosity: data.porosity,
+          date: data.visit_date || visitDate,
+          notes: data.notes || '',
+        };
+      }
+    }
+
     const updated = [entry, ...clients];
     setClients(updated);
     localStorage.setItem(storageKey, JSON.stringify(updated));
@@ -245,10 +344,13 @@ export default function Peluqueria() {
     miha.setHappy(`¡Ficha de ${entry.name} guardada en tu salón! ✂️💖`);
   };
 
-  const deleteClientRecord = (id) => {
+  const deleteClientRecord = async (id) => {
     const updated = clients.filter((c) => c.id !== id);
     setClients(updated);
     localStorage.setItem(storageKey, JSON.stringify(updated));
+    if (supabase && user && !String(id).startsWith('local-')) {
+      await supabase.from('salon_clients').delete().eq('id', id);
+    }
   };
 
   const filteredClients = clients.filter(
@@ -733,6 +835,17 @@ export default function Peluqueria() {
                       {client.notes && (
                         <p className="text-xs text-gray-400 mt-1 italic">{client.notes}</p>
                       )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openMihaAIWithPrompt(
+                            `Clienta ${client.name} (${client.service}, porosidad ${client.porosity}). Última fórmula: "${client.formula}" con ${client.oxidant}. Notas: "${client.notes || 'sin notas'}". ¿Qué mantenimiento o retoque me sugieres para su próxima visita?`
+                          )
+                        }
+                        className="mt-2 text-[11px] px-2.5 py-1 rounded-lg bg-mint/15 border border-mint/40 text-mint hover:bg-mint/25 transition-all"
+                      >
+                        ✨ Consultar próximo retoque con Miha IA
+                      </button>
                     </div>
                     <button
                       onClick={() => deleteClientRecord(client.id)}

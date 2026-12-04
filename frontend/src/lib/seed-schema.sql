@@ -268,6 +268,22 @@ create policy "Users can create their own lookbook items" on lookbook_items for 
 create policy "Users can update their own lookbook items" on lookbook_items for update using (auth.uid() = user_id);
 create policy "Users can delete their own lookbook items" on lookbook_items for delete using (auth.uid() = user_id);
 
+-- salon_clients
+create table if not exists salon_clients (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  name text not null,
+  service text default 'Color + Matiz',
+  formula text not null,
+  oxidant text default '20 Vol · 35 min',
+  porosity text default 'Media',
+  visit_date text,
+  notes text,
+  created_at timestamptz default now()
+);
+alter table salon_clients enable row level security;
+create policy "Users can manage own salon_clients" on salon_clients for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
 -- ============================================================================
 -- 5. ÍNDICES (para rendimiento)
 -- ============================================================================
@@ -275,3 +291,4 @@ create index if not exists idx_events_user_date on events(user_id, date);
 create index if not exists idx_diary_user_created on diary_entries(user_id, created_at desc);
 create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
 create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
+create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);
