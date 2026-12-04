@@ -1,3 +1,0 @@
-GPU id = invalid
-deviceName =
-unrelated output
