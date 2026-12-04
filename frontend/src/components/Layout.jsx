@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFooterEasterEgg, default as DancingZeroTwo } from './FooterEasterEgg';
@@ -13,6 +13,38 @@ import { StreliziaParticles, useTheme } from './ThemeSystem';
 import AnimatedBackground from './AnimatedBackground';
 import MihaPet, { useMiha } from './MihaPet';
 import Logo from './Logo';
+
+class RouteErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Error inesperado' };
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="max-w-xl mx-auto mt-12 p-6 rounded-2xl bg-[#1a1a2e]/90 border border-rosa/50 text-center">
+          <h2 className="text-2xl font-bold text-rosa mb-2">Ups, algo falló en esta vista</h2>
+          <p className="text-sm text-gray-300 mb-4">{this.state.message}</p>
+          <button
+            onClick={() => this.setState({ hasError: false, message: '' })}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold text-sm"
+          >
+            Reintentar
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function Layout() {
   const [musicMinimized, setMusicMinimized] = useState(false);
@@ -55,6 +87,8 @@ export default function Layout() {
     { path: '/cocina', label: 'Cocina', icon: '🍳', customIcon: 'pot-heart' },
     { path: '/peluqueria', label: 'Peluquería', icon: '✂️', customIcon: 'scissors-star' },
     { path: '/musica', label: 'Música', icon: '🎵', customIcon: 'music-note' },
+    { path: '/proyectos', label: 'Proyectos', icon: '📋', customIcon: 'projects-star' },
+    { path: '/lookbook', label: 'Lookbook', icon: '✨', customIcon: 'lookbook-heart' },
   ];
 
   // Variantes de animación para transición de página (entrada desde abajo con opacidad y escala)
@@ -137,7 +171,7 @@ export default function Layout() {
 
       {/* Barra lateral izquierda (desktop) */}
       {!isMobile && (
-        <aside className="fixed left-0 top-16 bottom-0 w-20 z-40 flex flex-col items-center py-6 gap-6 bg-gradient-to-b from-[#0F0A1A]/70 to-[#1a0a2e]/70 backdrop-blur-md border-r border-mint/20">
+        <aside className="fixed left-0 top-16 bottom-0 w-20 z-40 flex flex-col items-center py-4 gap-3 overflow-y-auto bg-gradient-to-b from-[#0F0A1A]/70 to-[#1a0a2e]/70 backdrop-blur-md border-r border-mint/20">
           {navItems.map((item) => (
             <div key={item.path} className="relative group">
               <NavLink
@@ -189,6 +223,18 @@ export default function Layout() {
                     <div className="absolute -top-1 -right-1 text-xs">💖</div>
                   </div>
                 )}
+                {item.customIcon === 'projects-star' && (
+                  <div className="relative">
+                    <span>📋</span>
+                    <div className="absolute -top-1 -right-1 text-xs">🚀</div>
+                  </div>
+                )}
+                {item.customIcon === 'lookbook-heart' && (
+                  <div className="relative">
+                    <span>✨</span>
+                    <div className="absolute -top-1 -right-1 text-xs">🪞</div>
+                  </div>
+                )}
               </NavLink>
 
               {/* Etiqueta flotante */}
@@ -202,19 +248,17 @@ export default function Layout() {
 
       {/* Contenido principal */}
       <main className={`flex-1 pt-16 ${!isMobile ? 'ml-20' : ''} main-content-wrapper`}>
-        <AnimatePresence mode="wait">
+        <RouteErrorBoundary resetKey={location.pathname}>
           <motion.div
             key={location.pathname}
-            initial="initial"
-            animate="in"
-            exit="out"
-            variants={pageVariants}
-            transition={pageTransition}
-            className="h-full"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="min-h-full"
           >
             <Outlet />
           </motion.div>
-        </AnimatePresence>
+        </RouteErrorBoundary>
       </main>
 
       {/* Barra de control flotante (reemplaza el footer) */}

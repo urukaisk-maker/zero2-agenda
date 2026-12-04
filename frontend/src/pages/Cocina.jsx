@@ -335,9 +335,15 @@ export default function Cocina() {
     if (!user) return;
 
     try {
+      await supabase
+        .from('meal_plan')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('day', day);
+
       const { error } = await supabase
         .from('meal_plan')
-        .upsert({
+        .insert({
           user_id: user.id,
           day: day,
           recipe_id: parseInt(recipeId),

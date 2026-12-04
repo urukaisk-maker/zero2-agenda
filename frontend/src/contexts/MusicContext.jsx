@@ -19,38 +19,9 @@ export const EQ_PRESETS = {
   'Lo-Fi Cálido': [3, 2, 1, -2, -4],
 };
 
-const DEFAULT_DEMO_TRACKS = [
-  {
-    id: 'radio-lofi-1',
-    title: 'Lofi Hip Hop Radio · Beats 24/7',
-    artist: 'Radio en vivo',
-    url: 'https://stream.zeno.fm/0r0xa792kwzuv',
-    source: 'radio',
-    tag: 'Relax 🌸',
-    cover: null,
-    isStream: true,
-  },
-  {
-    id: 'radio-chill-2',
-    title: 'Chillout & Lounge Salón',
-    artist: 'Radio en vivo',
-    url: 'https://ice1.somafm.com/groovesalad-128-mp3',
-    source: 'radio',
-    tag: 'Salón ✂️',
-    cover: null,
-    isStream: true,
-  },
-  {
-    id: 'radio-anime-3',
-    title: 'Anime & J-Pop Radio',
-    artist: 'Radio en vivo',
-    url: 'https://listen.moe/stream',
-    source: 'radio',
-    tag: 'Favoritas 💖',
-    cover: null,
-    isStream: true,
-  },
-];
+const DEFAULT_DEMO_TRACKS = [];
+
+const BROKEN_STREAM_HOSTS = ['somafm.com', 'zeno.fm'];
 
 function openMusicDB() {
   return new Promise((resolve, reject) => {
@@ -109,7 +80,10 @@ export function MusicProvider({ children }) {
   const [savedTracks, setSavedTracks] = useState(() => {
     try {
       const raw = localStorage.getItem('miha_saved_tracks');
-      return raw ? JSON.parse(raw) : DEFAULT_DEMO_TRACKS;
+      const parsed = raw ? JSON.parse(raw) : DEFAULT_DEMO_TRACKS;
+      return parsed.filter(
+        (t) => t?.url && !BROKEN_STREAM_HOSTS.some((host) => t.url.includes(host))
+      );
     } catch {
       return DEFAULT_DEMO_TRACKS;
     }
@@ -184,12 +158,23 @@ export function MusicProvider({ children }) {
     } catch {}
   }, [favorites]);
 
-  // Inicializar primer track por defecto si no hay ninguno
+  // Inicializar pista guardada o primera pista disponible
   useEffect(() => {
     if (!currentTrack && allTracks.length > 0) {
-      setCurrentTrack(allTracks[0]);
+      const lastId = localStorage.getItem('miha_current_track_id');
+      const matched = lastId ? allTracks.find((t) => t.id === lastId) : null;
+      setCurrentTrack(matched || allTracks[0]);
     }
   }, [allTracks.length]);
+
+  // Guardar ID de la pista actual para recordar tras recargar
+  useEffect(() => {
+    if (currentTrack?.id) {
+      try {
+        localStorage.setItem('miha_current_track_id', currentTrack.id);
+      } catch {}
+    }
+  }, [currentTrack?.id]);
 
   // Crear elemento <audio> único persistente para archivos locales (con EQ + Analyser) y remotos
   const localElRef = useRef(null);
@@ -299,7 +284,25 @@ export function MusicProvider({ children }) {
     setAudioError('');
     setCurrentTrack(track);
 
+    // Guardar automáticamente las canciones elegidas (iTunes, radios, URLs) en la biblioteca
     const isLocal = Boolean(track.isLocalBlob || track.url.startsWith('blob:'));
+    if (!isLocal) {
+      const normalized = {
+        id: track.id || `ext-${Date.now()}`,
+        title: track.title || 'Pista sin título',
+        artist: track.artist || 'Artista',
+        url: track.url,
+        source: track.source || 'url',
+        tag: track.tag || 'Favoritas 💖',
+        cover: track.cover || null,
+        isStream: Boolean(track.isStream),
+      };
+      setSavedTracks((prev) => {
+        if (prev.some((t) => t.url === normalized.url || t.id === normalized.id)) return prev;
+        return [normalized, ...prev];
+      });
+    }
+
     const activeEl = isLocal ? localElRef.current : remoteElRef.current;
     const inactiveEl = isLocal ? remoteElRef.current : localElRef.current;
 

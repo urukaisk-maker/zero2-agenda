@@ -215,8 +215,8 @@ export default function Agenda() {
     const eventData = {
       user_id: user.id,
       title: modalData.title,
-      start_time: modalData.start_time,
-      end_time: modalData.end_time,
+      start_time: modalData.start_time || null,
+      end_time: modalData.end_time || null,
       date: dateStr,
       recurring: modalData.recurring,
       description: modalData.description,
@@ -225,10 +225,10 @@ export default function Agenda() {
     };
 
     try {
-      const { error } = await supabase.from('events').insert(eventData);
+      const { data, error } = await supabase.from('events').insert(eventData).select();
       if (error) throw error;
 
-      setEvents([...events, eventData]);
+      setEvents([...events, data?.[0] || eventData]);
       setShowModal(false);
       setModalData({ title: '', start_time: '', end_time: '', description: '', category: 'personal', recurring: false });
     } catch (error) {
@@ -258,10 +258,10 @@ export default function Agenda() {
     };
 
     try {
-      const { error } = await supabase.from('events').insert(eventData);
+      const { data, error } = await supabase.from('events').insert(eventData).select();
       if (error) throw error;
 
-      setEvents([...events, eventData]);
+      setEvents([...events, data?.[0] || eventData]);
       setQuickTask('');
     } catch (error) {
       console.error('Error añadiendo tarea rápida:', error);

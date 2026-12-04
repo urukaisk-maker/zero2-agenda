@@ -141,6 +141,34 @@ create table if not exists sleep (
   unique (user_id, date)
 );
 
+-- Proyectos y Metas
+create table if not exists projects (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text not null,
+  description text,
+  category text default 'personal',
+  status text default 'idea',
+  priority text default 'media',
+  due_date date,
+  tasks jsonb default '[]'::jsonb,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- Lookbook y Portfolio de Peluquería
+create table if not exists lookbook_items (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references auth.users not null,
+  title text not null,
+  technique text,
+  hair_type text,
+  face_shape text,
+  image_url text,
+  notes text,
+  is_favorite boolean default false,
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
 -- ============================================================================
 -- 3. ROW LEVEL SECURITY (RLS)
 -- ============================================================================
@@ -155,6 +183,8 @@ alter table task_completion enable row level security;
 alter table transactions enable row level security;
 alter table goals enable row level security;
 alter table sleep enable row level security;
+alter table projects enable row level security;
+alter table lookbook_items enable row level security;
 
 -- ============================================================================
 -- 4. POLÍTICAS DE SEGURIDAD (cada usuario ve solo sus datos)
@@ -225,6 +255,18 @@ create policy "Users can view their own sleep" on sleep for select using (auth.u
 create policy "Users can create their own sleep" on sleep for insert with check (auth.uid() = user_id);
 create policy "Users can update their own sleep" on sleep for update using (auth.uid() = user_id);
 create policy "Users can delete their own sleep" on sleep for delete using (auth.uid() = user_id);
+
+-- projects
+create policy "Users can view their own projects" on projects for select using (auth.uid() = user_id);
+create policy "Users can create their own projects" on projects for insert with check (auth.uid() = user_id);
+create policy "Users can update their own projects" on projects for update using (auth.uid() = user_id);
+create policy "Users can delete their own projects" on projects for delete using (auth.uid() = user_id);
+
+-- lookbook_items
+create policy "Users can view their own lookbook items" on lookbook_items for select using (auth.uid() = user_id);
+create policy "Users can create their own lookbook items" on lookbook_items for insert with check (auth.uid() = user_id);
+create policy "Users can update their own lookbook items" on lookbook_items for update using (auth.uid() = user_id);
+create policy "Users can delete their own lookbook items" on lookbook_items for delete using (auth.uid() = user_id);
 
 -- ============================================================================
 -- 5. ÍNDICES (para rendimiento)

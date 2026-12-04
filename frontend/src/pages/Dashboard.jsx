@@ -287,28 +287,41 @@ export default function Dashboard() {
         </p>
       </div>
 
-      {/* Acceso rápido a Peluquería Profesional */}
-      <Link
-        to="/peluqueria"
-        className="block mb-6 bg-gradient-to-r from-[#2a1a3e]/80 via-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-[#F472B6]/40 hover:border-[#7FEFBD]/60 rounded-xl p-4 transition-all card-hover"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">✂️</span>
-            <div>
-              <h2 className="text-lg font-bold text-[#F472B6]">
-                Estudio de Peluquería Profesional · Miha
-              </h2>
-              <p className="text-xs text-gray-300">
-                Consulta productos e INCI gratis, enciclopedia capilar, colorimetría y fichas de clientas
-              </p>
-            </div>
-          </div>
-          <span className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#7FEFBD] to-[#F472B6] text-[#0F0A1A] text-sm font-bold">
-            Abrir Salón →
-          </span>
-        </div>
-      </Link>
+      {/* Accesos rápidos de Miha */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <Link
+          to="/peluqueria"
+          className="bg-gradient-to-br from-[#2a1a3e]/85 to-[#1a1a2e]/85 border border-[#F472B6]/40 hover:border-[#7FEFBD]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">✂️</div>
+          <h2 className="text-base font-bold text-[#F472B6]">Peluquería Pro</h2>
+          <p className="text-xs text-gray-300 mt-0.5">INCI, enciclopedia, colorimetría y clientas</p>
+        </Link>
+        <Link
+          to="/musica"
+          className="bg-gradient-to-br from-[#1a1a2e]/85 to-[#2a1a3e]/85 border border-[#7FEFBD]/40 hover:border-[#F472B6]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">🎵</div>
+          <h2 className="text-base font-bold text-[#7FEFBD]">Estudio Musical</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Tus canciones, EQ, radios y Spotify/YT</p>
+        </Link>
+        <Link
+          to="/proyectos"
+          className="bg-gradient-to-br from-[#2a1a3e]/85 to-[#1a1a2e]/85 border border-[#C084FC]/40 hover:border-[#7FEFBD]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">📋</div>
+          <h2 className="text-base font-bold text-[#C084FC]">Proyectos</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Tablero de metas, salón y miha.es</p>
+        </Link>
+        <Link
+          to="/lookbook"
+          className="bg-gradient-to-br from-[#1a1a2e]/85 to-[#2a1a3e]/85 border border-[#F472B6]/40 hover:border-[#C084FC]/60 rounded-xl p-4 transition-all card-hover"
+        >
+          <div className="text-2xl mb-1">✨</div>
+          <h2 className="text-base font-bold text-[#F472B6]">Lookbook & Visagismo</h2>
+          <p className="text-xs text-gray-300 mt-0.5">Portfolio de looks, visagismo e ideas</p>
+        </Link>
+      </div>
 
       {/* Frase de Zero Two */}
       <div className="bg-gradient-to-r from-[#1a1a2e]/80 to-[#2a1a3e]/80 backdrop-blur-sm border border-[#ff69b4]/30 rounded-xl p-4 mb-6 text-center">
@@ -416,7 +429,9 @@ export default function Dashboard() {
           {lastDiaryEntry ? (
             <div>
               <p className="text-xs text-gray-400 mb-1">
-                {format(new Date(lastDiaryEntry.date), 'd MMMM yyyy', { locale: es })}
+                {lastDiaryEntry.date && isValid(new Date(lastDiaryEntry.date))
+                  ? format(new Date(lastDiaryEntry.date), 'd MMMM yyyy', { locale: es })
+                  : 'Entrada reciente'}
               </p>
               <p className="text-sm text-gray-200 line-clamp-3">
                 "{lastDiaryEntry.content}"

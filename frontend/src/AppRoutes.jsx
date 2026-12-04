@@ -8,6 +8,8 @@ import Cocina from './pages/Cocina';
 import Dashboard from './pages/Dashboard';
 import Peluqueria from './pages/Peluqueria';
 import Musica from './pages/Musica';
+import Proyectos from './pages/Proyectos';
+import Lookbook from './pages/Lookbook';
 
 // Componente para proteger rutas privadas
 function PrivateRoute({ children }) {
@@ -208,6 +210,8 @@ export default function AppRoutes() {
           <Route path="cocina" element={<Cocina />} />
           <Route path="peluqueria" element={<Peluqueria />} />
           <Route path="musica" element={<Musica />} />
+          <Route path="proyectos" element={<Proyectos />} />
+          <Route path="lookbook" element={<Lookbook />} />
         </Route>
         
         {/* Redirección por defecto */}
