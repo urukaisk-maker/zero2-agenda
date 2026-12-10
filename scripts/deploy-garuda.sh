@@ -101,6 +101,22 @@ api=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${port}/api/categ
 [ "$api" = "200" ] && ok "Proxy de API funcionando (/api → backend)" \
   || warn "La API devolvió $api (mira: $DOCKER compose logs backend)"
 
+# Comprueba que el bundle servido lleva las credenciales de Supabase.
+# (Vite las hornea en build: si faltaban, la app arranca sin nube.)
+sb_url=$(grep -s '^VITE_SUPABASE_URL=' .env | cut -d= -f2- || true)
+if [ -n "${sb_url:-}" ]; then
+  ref=$(printf '%s' "$sb_url" | sed -E 's|https://([^.]+)\.supabase\.co.*|\1|')
+  if curl -s "http://localhost:${port}/" | grep -rq "$ref" 2>/dev/null \
+     || $DOCKER compose exec -T frontend sh -c "grep -rq '$ref' /usr/share/nginx/html" 2>/dev/null; then
+    ok "Supabase incrustado en el build ($ref)"
+  else
+    warn "El bundle NO contiene las credenciales de Supabase → modo local (sin login/nube)."
+    echo "     Solución:  $DOCKER compose build --no-cache frontend && $DOCKER compose up -d"
+  fi
+else
+  warn "VITE_SUPABASE_URL vacío en .env: la app funcionará solo en local (localStorage)."
+fi
+
 cat <<EOF
 
   🌸 Agenda Miha desplegada
