@@ -175,3 +175,15 @@ docker compose down -v
 rm -f .env
 bash scripts/deploy-garuda.sh
 ```
+
+### Login con Google no aparece
+
+En Supabase el proveedor **Google está desactivado** (`external_google_enabled: false`).
+Para activarlo: *Authentication → Providers → Google* → pega `Client ID` y `Client Secret`
+de [Google Cloud Console](https://console.cloud.google.com/apis/credentials) y autoriza
+`https://gjmuqbyervryfnobrkpx.supabase.co/auth/v1/callback`.
+Mientras tanto, **el registro/login por email funciona** (`mailer_autoconfirm: true`,
+sin necesidad de confirmar correo).
+
+> Los `Redirect URLs` del proyecto ya incluyen `http://localhost` (Docker) además de
+> `https://miha.es` y `*.vercel.app`.
