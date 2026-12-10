@@ -188,6 +188,15 @@ sin necesidad de confirmar correo).
 > Los `Redirect URLs` del proyecto ya incluyen `http://localhost` (Docker) además de
 > `https://miha.es` y `*.vercel.app`.
 
+### Comprobación rápida (un solo comando)
+
+```bash
+bash scripts/check-deploy.sh
+```
+
+Revisa de golpe: contenedores en marcha, web `200`, proxy `/api`, credenciales de Supabase
+dentro del bundle y la URL para entrar desde el móvil.
+
 ### Comprobar a mano que Supabase está en el build
 
 Las `VITE_*` van al **JS del bundle**, no al `index.html`. Por eso esto **no** sirve:
