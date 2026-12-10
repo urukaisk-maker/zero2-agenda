@@ -122,3 +122,56 @@ El repo ya trae `vercel.json` en la raíz. Solo:
 - [ ] Registro/login funciona (si usas Supabase, revisa Redirect URLs)
 - [ ] `curl http://localhost:3001/api/categories` devuelve JSON
 - [ ] `docker compose logs` sin errores repetidos
+
+---
+
+## 🩺 Solución de problemas
+
+### «El daemon de Docker no responde»
+
+El servicio no está corriendo (o tu usuario no está en el grupo `docker`). Diagnóstico:
+
+```bash
+systemctl status docker --no-pager        # ¿active (running)?
+sudo journalctl -u docker -n 50 --no-pager  # por qué falló
+sudo systemctl restart docker             # reintentar
+docker info >/dev/null && echo "OK: daemon accesible"
+```
+
+Si `systemctl status` dice `active` pero `docker info` falla con *permission denied*,
+es solo el grupo: ejecuta el script con `sudo bash scripts/deploy-garuda.sh`
+o añade tu usuario y reinicia la sesión:
+
+```bash
+sudo usermod -aG docker "$USER"   # luego cierra sesión y vuelve a entrar
+```
+
+En Garuda, si el daemon no arranca por conflicto de firewall (`iptables`/`nftables`),
+prueba `sudo pacman -S --needed iptables-nft` y `sudo systemctl restart docker`.
+
+### «bind: address already in use» (puerto 80 ocupado)
+
+Suele ser Apache/nginx del sistema. O lo paras, o cambias el puerto:
+
+```bash
+echo "HTTP_PORT=8080" >> .env
+docker compose up -d
+# ahora en http://localhost:8080
+```
+
+### La app abre pero no guarda nada / no hay login
+
+El frontend se compiló sin credenciales de Supabase:
+
+```bash
+grep VITE_SUPABASE .env            # deben tener valores reales
+docker compose up -d --build       # recompilar (Vite las hornea en build)
+```
+
+### Empezar de cero
+
+```bash
+docker compose down -v
+rm -f .env
+bash scripts/deploy-garuda.sh
+```
