@@ -106,8 +106,18 @@ api=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${port}/api/categ
 sb_url=$(grep -s '^VITE_SUPABASE_URL=' .env | cut -d= -f2- || true)
 if [ -n "${sb_url:-}" ]; then
   ref=$(printf '%s' "$sb_url" | sed -E 's|https://([^.]+)\.supabase\.co.*|\1|')
-  if curl -s "http://localhost:${port}/" | grep -rq "$ref" 2>/dev/null \
-     || $DOCKER compose exec -T frontend sh -c "grep -rq '$ref' /usr/share/nginx/html" 2>/dev/null; then
+  # Las variables VITE_* acaban en el JS del bundle, NO en index.html:
+  # hay que localizar el chunk que referencia el index y buscar dentro.
+  index_html=$(curl -s "http://localhost:${port}/" || true)
+  chunk=$(printf '%s' "$index_html" | grep -o 'assets/[^"]*\.js' | head -1 || true)
+  found=""
+  if [ -n "${chunk:-}" ]; then
+    curl -s "http://localhost:${port}/${chunk}" | grep -q "$ref" && found=1
+  fi
+  # Fallback: buscar directamente en los ficheros del contenedor nginx
+  [ -z "$found" ] && $DOCKER compose exec -T frontend sh -c "grep -rq '$ref' /usr/share/nginx/html/assets" 2>/dev/null && found=1
+
+  if [ -n "$found" ]; then
     ok "Supabase incrustado en el build ($ref)"
   else
     warn "El bundle NO contiene las credenciales de Supabase → modo local (sin login/nube)."

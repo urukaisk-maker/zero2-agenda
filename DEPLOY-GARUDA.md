@@ -187,3 +187,24 @@ sin necesidad de confirmar correo).
 
 > Los `Redirect URLs` del proyecto ya incluyen `http://localhost` (Docker) además de
 > `https://miha.es` y `*.vercel.app`.
+
+### Comprobar a mano que Supabase está en el build
+
+Las `VITE_*` van al **JS del bundle**, no al `index.html`. Por eso esto **no** sirve:
+
+```bash
+curl -s http://localhost | grep gjmuqbyervryfnobrkpx   # ✘ index.html nunca lo contiene
+```
+
+Lo correcto (localiza el chunk y busca dentro):
+
+```bash
+chunk=$(curl -s http://localhost | grep -o 'assets/[^"]*\.js' | head -1)
+curl -s "http://localhost/$chunk" | grep -o 'gjmuqbyervryfnobrkpx' | head -1
+```
+
+O directamente dentro del contenedor:
+
+```bash
+sudo docker compose exec frontend grep -rl gjmuqbyervryfnobrkpx /usr/share/nginx/html/assets
+```
