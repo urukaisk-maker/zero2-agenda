@@ -88,6 +88,22 @@ La aplicación quedará disponible en `http://localhost:5173`.
 
 ---
 
+## 🐟 Despliegue con Docker / Garuda Linux
+
+En Arch/Garuda Linux basta con Docker (o Node directo, sin contenedores).
+Guía completa: **[`DEPLOY-GARUDA.md`](DEPLOY-GARUDA.md)**.
+
+```bash
+sudo pacman -S --needed docker docker-compose && sudo systemctl enable --now docker
+cp .env.example .env          # rellena VITE_SUPABASE_ANON_KEY
+bash scripts/deploy-garuda.sh # build + up y listo
+```
+
+> Las variables `VITE_*` se fijan al **compilar**: tras editarlas hay que recompilar
+> (`docker compose up -d --build`).
+
+---
+
 ## 🌐 Despliegue en Vercel (`miha.es`)
 
 El repositorio ya incluye `vercel.json` en la raíz configurado para construir `frontend/` automáticamente (`cd frontend && npm run build` -> `frontend/dist`) con rewrites SPA y cabeceras de seguridad.
