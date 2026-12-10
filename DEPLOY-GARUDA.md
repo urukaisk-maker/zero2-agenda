@@ -8,16 +8,23 @@ Hay tres caminos; empieza por el **1** (el más simple y ya probado en este repo
 ## 1. Docker Compose (recomendado)
 
 ```bash
-# Instalar Docker en Garuda/Arch
+# 1) Docker (si ya lo tienes, pacman lo omitirá)
 sudo pacman -S --needed docker docker-compose
 sudo systemctl enable --now docker
-sudo usermod -aG docker "$USER"   # opcional: usar docker sin sudo (requiere re-login)
-```
 
-```bash
+# 2) Clonar el repositorio (¡esto es lo que faltaba si ves "El directorio no existe"!)
+cd ~
+git clone https://github.com/urukaisk-maker/zero2-agenda.git
 cd zero2-agenda
+
+# 3) Desplegar
 bash scripts/deploy-garuda.sh      # crea .env, compila y levanta todo
 ```
+
+> **Grupo `docker`:** si acabas de instalarlo, tu usuario aún no pertenece al grupo
+> `docker` y `docker` pediría `sudo`. No hace falta cerrar sesión: el script detecta
+> esta situación y usa `sudo` automáticamente. Para no volver a necesitarlo:
+> `sudo usermod -aG docker "$USER"` y vuelve a iniciar sesión.
 
 - Frontend (nginx + SPA): `http://localhost` (o el puerto de `HTTP_PORT` en `.env`)
 - Backend Express:        `http://localhost:3001` (la web lo llama vía `/api`)
@@ -25,15 +32,32 @@ bash scripts/deploy-garuda.sh      # crea .env, compila y levanta todo
 ### ⚠️ Importante: variables de Supabase
 
 Vite **hornea** las variables `VITE_*` en el momento del **build**, no al arrancar el contenedor.
-Por eso `docker-compose.yml` las pasa como `build args`. Si cambias
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` en `.env`, hay que **recompilar**:
+Por eso `docker-compose.yml` las pasa como `build args`. `scripts/deploy-garuda.sh` rellena
+el `.env` con las credenciales públicas del proyecto **zero2-agenda** (`gjmuqbyervryfnobrkpx`).
+Si las cambias en `.env`, hay que **recompilar**:
 
 ```bash
 docker compose up -d --build
 ```
 
+> La `anon key` es **pública por diseño**: viaja en el bundle del navegador y el acceso real
+> lo limitan las políticas **RLS** de las 17 tablas. Lo que **nunca** debe ir al repo ni al
+> frontend es la `service_role` / `sb_secret_...`.
+
 Sin esas variables la app arranca igual, pero en modo *offline* (solo `localStorage`,
 sin cuenta ni sincronización en la nube).
+
+### Supabase ya verificado
+
+El proyecto `zero2-agenda` está `ACTIVE_HEALTHY` en `eu-west-1` y ya tiene las **17 tablas**:
+
+`events` · `diary_entries` · `time_capsules` · `missions` · `habits` · `recipes` · `meal_plan`
+· `task_completion` · `transactions` · `goals` · `sleep` · `projects` · `lookbook_items`
+· `salon_clients` · `salon_transactions` · `salon_stock` · `wishlist_trips`
+
+Solo queda, en Supabase → *Authentication → URL Configuration*, añadir
+`http://localhost` (y tu IP de LAN, p. ej. `http://192.168.1.50`) a `Site URL` / `Redirect URLs`
+para que funcionen registro y login con Google.
 
 ### Comandos útiles
 
