@@ -10,8 +10,6 @@ import {
   buildGoogleCalendarAddUrl,
   exportEventsToIcs,
   parseIcsEvents,
-  fetchGoogleCalendarEvents,
-  pushEventToGoogleCalendar,
 } from '../lib/googleCalendar';
 
 // Colores para washi tape según categoría
@@ -46,14 +44,13 @@ const SAMPLE_EVENTS = [
 ];
 
 export default function Agenda() {
-  const { user, googleToken, loginWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState('week'); // 'week' o 'month'
   const [events, setEvents] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calendarStatus, setCalendarStatus] = useState('');
-  const [syncingGoogle, setSyncingGoogle] = useState(false);
   const icsInputRef = useRef(null);
   const [modalData, setModalData] = useState({
     title: '',
@@ -381,44 +378,17 @@ export default function Agenda() {
     }
   };
 
-  // Sincronización directa con Google Calendar API (si hay token OAuth de Google)
-  const handleSyncGoogleCalendar = async () => {
-    if (!googleToken) {
-      setCalendarStatus('Conectando con Google Calendar...');
-      const res = await loginWithGoogle('/agenda');
-      if (!res.success) {
-        setCalendarStatus('Usa "Importar .ics" o activa el proveedor Google en Supabase Auth para sincronización directa.');
-      }
-      return;
-    }
-
-    setSyncingGoogle(true);
-    setCalendarStatus('Sincronizando con Google Calendar...');
-    try {
-      const min = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString();
-      const max = new Date(currentDate.getFullYear(), currentDate.getMonth() + 2, 0, 23, 59, 59).toISOString();
-      const googleEvents = await fetchGoogleCalendarEvents(googleToken, min, max);
-      const count = await insertUniqueEvents(googleEvents);
-      setCalendarStatus(`Sincronizado con Google Calendar: ${count} eventos nuevos importados ✅`);
-    } catch (err) {
-      console.error(err);
-      setCalendarStatus(`Google Calendar: ${err.message}`);
-    } finally {
-      setSyncingGoogle(false);
-    }
+  // Sincronización directa: requiere proveedor Google en Supabase (desactivado).
+  // Se mantiene un aviso útil en vez de un botón que no puede funcionar.
+  const handleSyncGoogleCalendar = () => {
+    setCalendarStatus(
+      'Sincronización directa no disponible. Usa "Importar .ics" o el botón 📅 de cada evento.'
+    );
   };
 
-  const handlePushSingleEventToGoogle = async (e, event) => {
+  // Añade el evento a Google Calendar con el enlace público (sin OAuth ni login).
+  const handlePushSingleEventToGoogle = (e, event) => {
     e.stopPropagation();
-    if (googleToken) {
-      try {
-        await pushEventToGoogleCalendar(googleToken, event);
-        setCalendarStatus(`"${event.title}" añadido a tu Google Calendar ✅`);
-        return;
-      } catch (err) {
-        console.error(err);
-      }
-    }
     window.open(buildGoogleCalendarAddUrl(event), '_blank', 'noopener,noreferrer');
   };
 
@@ -790,7 +760,7 @@ export default function Agenda() {
             <div className="text-sm font-bold text-white flex items-center gap-2">
               Google Calendar
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-mint/20 text-mint border border-mint/40">
-                {googleToken ? 'Conectado OAuth' : 'Export / Import .ics + 1-clic'}
+                Export / Import .ics
               </span>
             </div>
             <p className="text-[11px] text-gray-400">
@@ -810,10 +780,10 @@ export default function Agenda() {
           <button
             type="button"
             onClick={handleSyncGoogleCalendar}
-            disabled={syncingGoogle}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-mint to-lilac text-[#0F0A1A] text-xs font-bold hover:opacity-95 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl bg-[#0F0A1A] border border-mint/40 text-mint text-xs font-semibold hover:border-mint"
+            title="La sincronización directa con la API de Google está desactivada"
           >
-            {syncingGoogle ? 'Sincronizando...' : googleToken ? '🔄 Sincronizar Google' : '🔗 Conectar Google'}
+            🔄 Sincronización
           </button>
           <button
             type="button"

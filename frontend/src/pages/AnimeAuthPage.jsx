@@ -70,7 +70,7 @@ const VISUAL_NOVEL_TIPS = [
 const APP_FEATURES = [
   { icon: '✂️', title: 'Peluquería & Mezclas', jp: '美容室', desc: 'Fichas, tintes y timers' },
   { icon: '✨', title: 'Miha IA Gratis', jp: '魔法AI', desc: 'Asistente 24/7 sin API key' },
-  { icon: '📅', title: 'Agenda + Google', jp: '予定表', desc: 'Sync y festivos España' },
+  { icon: '📅', title: 'Agenda + Calendar', jp: '予定表', desc: 'ICS y festivos España' },
   { icon: '💼', title: 'Caja & Stock', jp: '会計', desc: 'Ingresos, tarifas y tubos' },
   { icon: '🎵', title: 'Music Studio', jp: '音楽', desc: 'MP3 local y lo-fi anime' },
   { icon: '✈️', title: 'Viajes & Deseos', jp: '旅行', desc: 'Metas y escapadas' },
@@ -290,7 +290,7 @@ function AnimeSakuraCanvas({ mood, petalsEnabled }) {
 }
 
 export default function AnimeAuthPage({ initialRegister = false, previewMode = false }) {
-  const { user, loading: authLoading, login, loginWithGoogle, register } = useAuth();
+  const { user, loading: authLoading, login, register } = useAuth();
   const navigate = useNavigate();
 
   const [moodKey, setMoodKey] = useState('sakura');
@@ -416,16 +416,6 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
     } else {
       if (soundEnabled) playKawaiiChime();
       navigate('/dashboard', { replace: true });
-    }
-    setLoading(false);
-  };
-
-  const handleGoogleLogin = async () => {
-    setError('');
-    setLoading(true);
-    const result = await loginWithGoogle('/dashboard');
-    if (!result.success) {
-      setError(result.error || 'Error al iniciar sesión con Google');
     }
     setLoading(false);
   };
@@ -901,35 +891,11 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                 </button>
               </form>
 
-              {/* Separador manga */}
-              <div className="flex items-center gap-3 my-4">
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent to-purple-400/40" />
-                <span className="text-[11px] uppercase tracking-widest text-purple-200/75 font-bold">
-                  o acceso rápido
-                </span>
-                <div className="h-px flex-1 bg-gradient-to-l from-transparent to-pink-400/40" />
-              </div>
+              <p className="text-center text-[11px] text-purple-200/60 mt-4">
+                🔐 Acceso con email y contraseña. No necesitas cuenta de Google.
+              </p>
 
-              {/* Botón de Google */}
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={loading}
-                className="w-full py-2.5 px-4 bg-[#0b0618]/90 border border-purple-400/45 hover:border-emerald-300/70 text-white rounded-xl font-semibold text-sm hover:bg-[#190e33] transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
-              >
-                <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M22.56 12.24c0-.77-.07-1.53-.2-2.27H12v4.51h5.92c-.26 1.37-1.04 2.53-2.21 3.32v2.76h3.57c2.08-1.92 3.28-4.74 3.28-8.32z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.21 1.06-3.51 1.06-2.68 0-4.94-1.81-5.74-4.23H2.75v2.66C4.5 20.53 7.72 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 15.2C5.02 14.43 4.5 13.37 4.5 12.24c0-1.13.52-2.19 1.34-2.96L8.17 6.88C7.44 8.23 7 9.73 7 11.24c0 1.51.44 2.91 1.2 4.07l-2.36 1.87z" fill="#FBBC05"/>
-                  <path d="M12 5.25c1.32 0 2.54.47 3.48 1.24l2.54-2.54C16.94 2.42 14.67 1 12 1 7.72 1 4.5 3.47 4.5 7.75v2.66l3.57 2.76C8.56 9.13 10.82 7.25 12 7.25z" fill="#EA4335"/>
-                </svg>
-                <span>Continuar con Google</span>
-                <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-300/40 text-emerald-200">
-                  + Calendar
-                </span>
-              </button>
-
-              <p className="text-center text-xs text-purple-200/80 mt-4">
+              <p className="text-center text-xs text-purple-200/80 mt-3">
                 {isRegister ? '¿Ya tienes tu ficha?' : '¿Primera vez en Miha.es?'}{' '}
                 <button
                   type="button"

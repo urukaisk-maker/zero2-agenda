@@ -55,9 +55,9 @@ El proyecto `zero2-agenda` está `ACTIVE_HEALTHY` en `eu-west-1` y ya tiene las 
 · `task_completion` · `transactions` · `goals` · `sleep` · `projects` · `lookbook_items`
 · `salon_clients` · `salon_transactions` · `salon_stock` · `wishlist_trips`
 
-Solo queda, en Supabase → *Authentication → URL Configuration*, añadir
-`http://localhost` (y tu IP de LAN, p. ej. `http://192.168.1.50`) a `Site URL` / `Redirect URLs`
-para que funcionen registro y login con Google.
+El acceso es **solo con email y contraseña** (Google OAuth está desactivado a propósito).
+En Supabase → *Authentication → URL Configuration* ya están dados de alta
+`http://localhost`, `https://miha.es` y `https://*.vercel.app`.
 
 ### Comandos útiles
 
@@ -111,7 +111,7 @@ El repo ya trae `vercel.json` en la raíz. Solo:
 ## Supabase
 
 1. Ejecuta `frontend/src/lib/seed-schema.sql` en el **SQL Editor** del proyecto (crea 17 tablas con RLS).
-2. Email + Google OAuth en *Authentication → Providers*.
+2. Proveedor **Email** activo en *Authentication → Providers* (único método de acceso).
 
 ---
 
@@ -176,17 +176,14 @@ rm -f .env
 bash scripts/deploy-garuda.sh
 ```
 
-### Login con Google no aparece
+### Inicio de sesión
 
-En Supabase el proveedor **Google está desactivado** (`external_google_enabled: false`).
-Para activarlo: *Authentication → Providers → Google* → pega `Client ID` y `Client Secret`
-de [Google Cloud Console](https://console.cloud.google.com/apis/credentials) y autoriza
-`https://gjmuqbyervryfnobrkpx.supabase.co/auth/v1/callback`.
-Mientras tanto, **el registro/login por email funciona** (`mailer_autoconfirm: true`,
-sin necesidad de confirmar correo).
+El acceso es por **email + contraseña** (`mailer_autoconfirm: true`, así que no hay que
+confirmar el correo). El antiguo botón «Continuar con Google» se ha retirado de la UI
+y el proveedor está desactivado en Supabase.
 
-> Los `Redirect URLs` del proyecto ya incluyen `http://localhost` (Docker) además de
-> `https://miha.es` y `*.vercel.app`.
+Para eventos puntuales sigue habiendo botón **📅** que abre Google Calendar con el evento
+rellenado (enlace público, sin OAuth) e **Importar/Exportar `.ics`**.
 
 ### Comprobación rápida (un solo comando)
 

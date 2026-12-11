@@ -10,9 +10,6 @@ export function useAuth() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [googleToken, setGoogleToken] = useState(() =>
-    typeof localStorage !== 'undefined' ? localStorage.getItem('google_provider_token') || '' : ''
-  );
   const [loading, setLoading] = useState(true);
 
   // Función para crear usuario mock
@@ -43,10 +40,6 @@ export function AuthProvider({ children }) {
     // Modo con Supabase
     // Obtener sesión actual
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.provider_token) {
-        setGoogleToken(session.provider_token);
-        localStorage.setItem('google_provider_token', session.provider_token);
-      }
       if (session?.user) {
         setUser({
           id: session.user.id,
@@ -61,10 +54,6 @@ export function AuthProvider({ children }) {
     // Escuchar cambios en la autenticación
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        if (session?.provider_token) {
-          setGoogleToken(session.provider_token);
-          localStorage.setItem('google_provider_token', session.provider_token);
-        }
         if (session?.user) {
           setUser({
             id: session.user.id,
@@ -74,8 +63,6 @@ export function AuthProvider({ children }) {
           });
         } else {
           setUser(null);
-          setGoogleToken('');
-          localStorage.removeItem('google_provider_token');
         }
         setLoading(false);
       }
@@ -164,32 +151,6 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Login con Google OAuth (con permiso de Google Calendar)
-  async function loginWithGoogle(redirectPath = '/agenda') {
-    try {
-      if (!isSupabaseAvailable) {
-        return { success: false, error: 'Google OAuth requiere Supabase configurado' };
-      }
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}${redirectPath}`,
-          scopes: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly',
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-        }
-      });
-
-      if (error) throw error;
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
   // Logout
   async function logout() {
     try {
@@ -212,11 +173,9 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
-    googleToken,
     loading,
     login,
     register,
-    loginWithGoogle,
     logout,
     isSupabaseAvailable,
   };
