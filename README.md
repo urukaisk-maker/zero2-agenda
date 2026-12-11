@@ -29,10 +29,10 @@ Cuenta con sincronización en la nube mediante **Supabase** (con Row Level Secur
 
 | Sección | Ruta | Qué incluye |
 | :--- | :--- | :--- |
-| **🌸 Portada Anime & Acceso** | `/portada`, `/login`, `/registro` | Hoja de personaje holográfica con dedicatoria especial (`💌`), canvas interactivo de pétalos sakura y estrellas fugaces, 3 moods (*Sakura Darling*, *Cyber Tokyo*, *Noche Estelar*), medidor de contraseña y acceso con Email o Google. |
+| **🌸 Portada Anime & Acceso** | `/portada`, `/login`, `/registro` | Hoja de personaje holográfica con dedicatoria especial (`💌`), canvas interactivo de pétalos sakura y estrellas fugaces, 3 moods (*Sakura Darling*, *Cyber Tokyo*, *Noche Estelar*), medidor de contraseña y acceso con **email y contraseña**. |
 | **🏠 Inicio** | `/dashboard` | Panel diario personalizado, resumen de tareas, rachas de hábitos y accesos directos a todos los módulos. |
 | **📒 Diario** | `/diario` | Entradas privadas con estado de ánimo, etiquetas, multimedia y cápsula del tiempo. |
-| **📅 Agenda & Calendar** | `/agenda` | Vista semanal/mensual, temporizador Pomodoro, festivos de España, importación/exportación `.ics`, enlaces 1-clic y sincronización OAuth con **Google Calendar**. |
+| **📅 Agenda & Calendar** | `/agenda` | Vista semanal/mensual, temporizador Pomodoro, festivos de España, importación/exportación `.ics`, enlaces 1-clic a Google Calendar e importación/exportación `.ics`. |
 | **🍳 Cocina** | `/cocina` | Recetario, planificador semanal de menús y buscador de ideas. |
 | **✂️ Peluquería Pro** | `/peluqueria` | Fichas técnicas de clientas y fórmulas de tinte (`salon_clients`), **múltiples temporizadores simultáneos**, calculadora de mezcla tinte/oxidante, diccionario capilar, analizador INCI y ayudante IA por clienta. |
 | **💼 Caja, Tarifas & Stock** | `/salon` | Caja diaria/mensual (`salon_transactions`) con exportación CSV, control de stock de tintes/productos (`salon_stock`) con alertas de reposición + lista de pedido IA, y carta de precios editable. |
@@ -52,7 +52,7 @@ El botón **`✨ Miha IA`** de la cabecera (y los asistentes contextuales en Pel
 ## 🛠️ Stack Tecnológico
 
 - **Frontend:** React 18, React Router v6, Vite 5, Tailwind CSS v4, Framer Motion, Chart.js, date-fns, canvas-confetti.
-- **Base de datos y Auth:** Supabase (`Auth` Email + Google OAuth con scopes de Calendar, más **17 tablas** protegidas con RLS definidas en `frontend/src/lib/seed-schema.sql`).
+- **Base de datos y Auth:** Supabase (`Auth` con **email y contraseña**, más **17 tablas** protegidas con RLS definidas en `frontend/src/lib/seed-schema.sql`).
 - **Almacenamiento local offline/caché:** `IndexedDB` (audio) y `localStorage` (preferencias, hábitos y respaldo local).
 - **Despliegue & PWA:** `vercel.json` en raíz y `frontend/public/manifest.webmanifest` con soporte instalable en móvil y escritorio.
 
@@ -129,7 +129,7 @@ zero2-agenda/
 │   │   └── assets/                    # Ilustraciones anime (.webp) e iconos SVG
 │   └── src/
 │       ├── AppRoutes.jsx              # Rutas públicas/anime y rutas privadas protegidas
-│       ├── contexts/                  # AuthContext (Supabase + Google) y MusicContext
+│       ├── contexts/                  # AuthContext (Supabase email/pass) y MusicContext
 │       ├── components/                # Layout, FloatingControlBar, CustomCursor, MihaAIChat...
 │       ├── hooks/                     # useSeedData, useHabitTracker, useFocusMode...
 │       ├── lib/                       # supabase.js, aiClient.js, googleCalendar.js, seed-schema.sql

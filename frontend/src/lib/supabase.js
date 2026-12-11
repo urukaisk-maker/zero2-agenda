@@ -67,18 +67,6 @@ export const auth = {
     return { data, error };
   },
 
-  signInWithGoogle: async () => {
-    if (!supabase) {
-      return { data: null, error: new Error('Google OAuth requiere Supabase configurado') };
-    }
-    
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/` }
-    });
-    return { data, error };
-  },
-
   signOut: async () => {
     if (!supabase) {
       localStorage.removeItem('mockUser');

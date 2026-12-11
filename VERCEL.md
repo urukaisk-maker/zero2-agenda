@@ -63,17 +63,14 @@ En el proyecto `gjmuqbyervryfnobrkpx`:
 Si añades un dominio nuevo, recuerda añadirlo también a `uri_allow_list` o el login
 rebotará con *"redirect not allowed"*.
 
-## 5. Google OAuth (opcional, sigue pendiente)
+## 5. Autenticación: solo email
 
-Hoy `external_google_enabled` está en `false`. Para activarlo:
+El acceso es **email + contraseña**; no hay OAuth de Google que configurar.
+En el proyecto Supabase ya está:
 
-1. [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials)
-   → *Create Credentials → OAuth client ID → Web application*.
-2. *Authorized redirect URI*:
-   `https://gjmuqbyervryfnobrkpx.supabase.co/auth/v1/callback`
-3. Copia **Client ID** y **Client Secret** en
-   *Supabase → Authentication → Providers → Google* y activa el proveedor.
-4. Añade también `https://miha.es` a *Authorized JavaScript origins*.
+- `external_email_enabled` = `true`
+- `mailer_autoconfirm` = `true` (alta inmediata, sin correo de confirmación)
+- `external_google_enabled` = `false` (desactivado a propósito)
 
 ## 6. Verificación tras el deploy
 
