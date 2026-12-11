@@ -100,3 +100,47 @@ El último comando debe imprimir el ref: confirma que Supabase se compiló dentr
   para no enmascarar errores de API con un `200` de HTML.
 - `/assets/*` va con `Cache-Control: immutable` (los ficheros llevan hash).
 - `X-Frame-Options: SAMEORIGIN` para evitar clickjacking.
+
+---
+
+## 🧪 Simulación del build de Vercel (verificada)
+
+Antes de importar el repo se reprodujo el pipeline completo de Vercel en limpio:
+
+```bash
+git clone --depth 1 https://github.com/urukaisk-maker/zero2-agenda.git
+cd zero2-agenda/frontend
+npm ci                      # equivalente a installCommand
+VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... npm run build
+```
+
+Resultado:
+
+| Comprobación | Resultado |
+| :--- | :--- |
+| `npm ci` con `package-lock.json` | 147 paquetes, sin conflictos |
+| `vite build` | ✔ `dist/` con `index.html`, `favicon.svg`, `manifest.webmanifest` + 3 ficheros en `assets/` |
+| `/`, `/portada`, `/dashboard`, `/diario`, `/agenda`, `/peluqueria`, `/musica`, `/viajes` | `200` + `index.html` (SPA) |
+| `/api/*` | `404` (no se sirve HTML como API) |
+| Supabase en el chunk JS | presente |
+| PWA: `manifest.webmanifest` + `favicon.svg` | existen y se sirven |
+
+### Sobre el aviso de "chunk grande"
+
+`index-*.js` pesa ~1,2 MB (341 kB gzip). **No es un error**, solo un aviso de Vite.
+Si en el móvil quieres acelerar la primera carga, se puede dividir por rutas:
+
+```js
+// vite.config.js
+build: { rollupOptions: { output: { manualChunks: {
+  react: ['react', 'react-dom', 'react-router-dom'],
+  charts: ['chart.js', 'react-chartjs-2'],
+  motion: ['framer-motion'],
+} } } }
+```
+
+### Referencias internas a `localhost` (falso positivo)
+
+Al inspeccionar el bundle aparecen `http://localhost:9999` y `/api/broadcast`. Son
+constantes internas de `@supabase/auth-js` (`GOTRUE_URL`) y `@supabase/realtime-js`
+(ruta del websocket). **No son peticiones de la app** y no afectan en producción.
