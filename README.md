@@ -106,13 +106,14 @@ bash scripts/deploy-garuda.sh # build + up y listo
 
 ## 🌐 Despliegue en Vercel (`miha.es`)
 
-El repositorio ya incluye `vercel.json` en la raíz configurado para construir `frontend/` automáticamente (`cd frontend && npm run build` -> `frontend/dist`) con rewrites SPA y cabeceras de seguridad.
+Guía detallada: **[`VERCEL.md`](VERCEL.md)**. Resumen: importa el repo en Vercel, añade
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en *Environment Variables* y conecta el
+dominio. El `vercel.json` ya construye `frontend/` y sirve la SPA.
 
-1. Importa el repositorio en **Vercel**.
-2. Añade las variables de entorno en **Settings → Environment Variables**:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-3. Conecta el dominio **`miha.es`** en Vercel y añádelo a **Authentication → URL Configuration** (`Site URL` y `Redirect URLs`) en Supabase.
+1. Importa el repositorio en **Vercel** (detecta Vite y `vercel.json` automáticamente).
+2. **Settings → Environment Variables**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+3. **Settings → Domains**: añade `miha.es` y `www.miha.es` (ya están en los *Redirect URLs*
+   de Supabase).
 
 ---
 
