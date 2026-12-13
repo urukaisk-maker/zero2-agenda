@@ -13,7 +13,9 @@ export default defineConfig({
           motion: ['framer-motion'],
           charts: ['chart.js', 'react-chartjs-2'],
           supabase: ['@supabase/supabase-js'],
-          quill: ['react-quill'],
+          // quill (2.0.2, override) vive anidado bajo react-quill-new y lo sigue
+      // a este chunk automáticamente; solo listamos el entry resoluble
+      quill: ['react-quill-new'],
         },
       },
     },

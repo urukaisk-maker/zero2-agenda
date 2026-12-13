@@ -5,7 +5,14 @@ import { useFocusMode } from '../hooks/useFocusMode.jsx';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { createBackup, downloadJson, backupFilename } from '../lib/backup';
+import {
+  createBackup,
+  downloadJson,
+  backupFilename,
+  parseBackup,
+  restoreBackup,
+  BACKUP_TABLES,
+} from '../lib/backup';
 import IngredientMixer from './IngredientMixer';
 
 /* ────────────────────────────────────────────────────────────
@@ -100,10 +107,53 @@ export default function FloatingControlBar() {
   const [showMixer, setShowMixer] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [backupState, setBackupState] = useState(''); // '' | 'working' | 'done' | 'error'
+  const [restoreState, setRestoreState] = useState(''); // '' | 'working' | 'done' | 'error'
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const restoreInputRef = useRef(null);
   const lastScrollY = useRef(0);
   const focusMode = useFocusMode();
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Restauración: importa un JSON de copia y lo inserta en las 17 tablas
+  const handleRestoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // permitir reseleccionar el mismo archivo
+    if (!file || !user) return;
+    try {
+      const backup = parseBackup(await file.text());
+      const total = BACKUP_TABLES.reduce(
+        (n, t) => n + (backup.tables?.[t]?.rows?.length || 0),
+        0
+      );
+      if (total === 0) {
+        setRestoreMsg('El backup no tiene registros');
+        setRestoreState('error');
+        setTimeout(() => setRestoreState(''), 3500);
+        return;
+      }
+      const ok = window.confirm(
+        `¿Restaurar ${total} registro(s) de "${file.name}"? Se añadirán a tus datos actuales.`
+      );
+      if (!ok) return;
+      setRestoreState('working');
+      const res = await restoreBackup({ supabase, backup, userId: user.id });
+      if (res.errors.length > 0) {
+        setRestoreMsg(`⚠ ${res.inserted} insertados · error en ${res.errors.length} tabla(s)`);
+        setRestoreState('error');
+      } else {
+        setRestoreMsg(`✓ ${res.inserted} registro(s) restaurados`);
+        setRestoreState('done');
+      }
+    } catch (err) {
+      setRestoreMsg(err.message || 'No se pudo restaurar');
+      setRestoreState('error');
+    }
+    setTimeout(() => {
+      setRestoreState('');
+      setRestoreMsg('');
+    }, 4500);
+  };
 
   // Copia de seguridad: descarga las 17 tablas del usuario como JSON
   const handleBackup = async () => {
@@ -452,6 +502,33 @@ export default function FloatingControlBar() {
                         ? '✓ Copia descargada'
                         : '💾 Copia'}
                   </button>
+                  <button
+                    onClick={() => restoreInputRef.current?.click()}
+                    disabled={restoreState === 'working'}
+                    title={restoreMsg || 'Restaurar datos desde un JSON de copia'}
+                    className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 ${
+                      restoreState === 'error'
+                        ? 'bg-red-500/15 text-red-300'
+                        : restoreState === 'done'
+                          ? 'bg-mint/15 text-mint'
+                          : 'bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white'
+                    }`}
+                  >
+                    {restoreState === 'working'
+                      ? '⏳ Restaurando…'
+                      : restoreState === 'done'
+                        ? '✓ Restaurado'
+                        : restoreState === 'error'
+                          ? '⚠ Revisa'
+                          : '📂 Restaurar'}
+                  </button>
+                  <input
+                    ref={restoreInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={handleRestoreFile}
+                  />
                   <button
                     onClick={goToMusic}
                     className="text-xs px-3 py-1.5 rounded-lg bg-mint/10 text-mint font-semibold hover:bg-mint/20 transition-colors"

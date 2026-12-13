@@ -64,3 +64,59 @@ export function downloadJson(obj, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// ─── Restauración ────────────────────────────────────────────────────────────
+
+// Valida un archivo importado. Lanza Error con mensaje en español si no lo es.
+export function parseBackup(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('El archivo no es JSON válido');
+  }
+  if (!data || data.app !== 'agenda-miha') {
+    throw new Error('No es un backup de Agenda Miha');
+  }
+  if (data.schema !== 1) {
+    throw new Error(`Versión de backup no soportada (${data.schema})`);
+  }
+  if (!data.tables || typeof data.tables !== 'object') {
+    throw new Error('El backup no contiene tablas');
+  }
+  return data;
+}
+
+// Filas a insertar de una tabla:
+//  · solo entradas exportadas con ok:true
+//  · `id` se descarta → cada restauración crea filas nuevas (sin colisiones
+//    con datos actuales ni riesgo de pisar filas de otro usuario)
+//  · `user_id` se fuerza al usuario actual (anti mass-assignment)
+export function rowsToRestore(entry, userId) {
+  if (!entry || entry.ok !== true || !Array.isArray(entry.rows)) return [];
+  return entry.rows.map(({ id, ...rest }) => ({ ...rest, user_id: userId }));
+}
+
+// Inserta las filas del backup en Supabase. No lanza: los fallos por tabla
+// quedan en results.errors.
+export async function restoreBackup({ supabase, backup, userId, onProgress } = {}) {
+  const results = { inserted: 0, skipped: 0, errors: [] };
+
+  for (const table of BACKUP_TABLES) {
+    const rows = rowsToRestore(backup?.tables?.[table], userId);
+    if (rows.length === 0) {
+      results.skipped += 1;
+      onProgress?.(table, 0);
+      continue;
+    }
+    try {
+      const { error } = await supabase.from(table).insert(rows);
+      if (error) results.errors.push(`${table}: ${error.message}`);
+      else results.inserted += rows.length;
+    } catch (err) {
+      results.errors.push(`${table}: ${err.message || err}`);
+    }
+    onProgress?.(table, rows.length);
+  }
+  return results;
+}
