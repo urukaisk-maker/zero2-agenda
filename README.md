@@ -31,7 +31,7 @@ Cuenta con sincronización en la nube mediante **Supabase** (con Row Level Secur
 | :--- | :--- | :--- |
 | **🌸 Portada Anime & Acceso** | `/portada`, `/login`, `/registro` | Hoja de personaje holográfica con dedicatoria especial (`💌`), canvas interactivo de pétalos sakura y estrellas fugaces, 3 moods (*Sakura Darling*, *Cyber Tokyo*, *Noche Estelar*), medidor de contraseña y acceso con **email y contraseña**. |
 | **🏠 Inicio** | `/dashboard` | Panel diario personalizado, resumen de tareas, rachas de hábitos y accesos directos a todos los módulos. |
-| **📒 Diario** | `/diario` | Entradas privadas con estado de ánimo, etiquetas, multimedia y cápsula del tiempo. |
+| **📒 Diario** | `/diario` | Entradas privadas con estado de ánimo, etiquetas, multimedia, cápsula del tiempo y **clima real de Madrid vía Open-Meteo** (sin API key, con fallback). |
 | **📅 Agenda & Calendar** | `/agenda` | Vista semanal/mensual, temporizador Pomodoro, festivos de España, importación/exportación `.ics`, enlaces 1-clic a Google Calendar e importación/exportación `.ics`. |
 | **🍳 Cocina** | `/cocina` | Recetario, planificador semanal de menús y buscador de ideas. |
 | **✂️ Peluquería Pro** | `/peluqueria` | Fichas técnicas de clientas y fórmulas de tinte (`salon_clients`), **múltiples temporizadores simultáneos**, calculadora de mezcla tinte/oxidante, diccionario capilar, analizador INCI y ayudante IA por clienta. |
@@ -78,13 +78,23 @@ VITE_SUPABASE_ANON_KEY=tu_supabase_anon_key
 ```
 
 ### 3. Esquema de base de datos en Supabase
-Ejecuta el contenido de `frontend/src/lib/seed-schema.sql` en el **SQL Editor** de tu proyecto de Supabase para crear las 17 tablas y sus políticas RLS.
+Ejecuta el contenido de `frontend/src/lib/seed-schema.sql` en el **SQL Editor** de tu proyecto de Supabase para crear las 17 tablas y sus políticas RLS. El script es **idempotente**: puedes volver a ejecutarlo completo cuando cambie el esquema.
 
 ### 4. Arrancar en desarrollo
 ```bash
 npm run dev
 ```
 La aplicación quedará disponible en `http://localhost:5173`.
+
+### 5. Tests
+```bash
+# Frontend — vitest (48 tests: iCalendar, safeStorage, backup, clima)
+cd frontend && npm test
+
+# Backend — runner nativo de Node (7 tests: auth, JWT, CRUD, CORS)
+cd backend && npm test
+```
+El CI (`.github/workflows/ci.yml`) ejecuta ambas suites, compila el frontend y arranca la API en cada push.
 
 ---
 
