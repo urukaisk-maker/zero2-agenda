@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useFocusMode } from '../hooks/useFocusMode.jsx';
 import { useMusic } from '../contexts/MusicContext';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
+import { createBackup, downloadJson, backupFilename } from '../lib/backup';
 import IngredientMixer from './IngredientMixer';
 
 /* ────────────────────────────────────────────────────────────
@@ -96,9 +99,27 @@ export default function FloatingControlBar() {
   const [showPanel, setShowPanel] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
+  const [backupState, setBackupState] = useState(''); // '' | 'working' | 'done' | 'error'
   const lastScrollY = useRef(0);
   const focusMode = useFocusMode();
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Copia de seguridad: descarga las 17 tablas del usuario como JSON
+  const handleBackup = async () => {
+    if (!user || backupState === 'working') return;
+    setBackupState('working');
+    try {
+      const backup = await createBackup({ supabase, userId: user.id });
+      downloadJson(backup, backupFilename());
+      setBackupState('done');
+      setTimeout(() => setBackupState(''), 3000);
+    } catch (err) {
+      console.error('Error creando la copia:', err);
+      setBackupState('error');
+      setTimeout(() => setBackupState(''), 3000);
+    }
+  };
 
   // Ocultar la barra al hacer scroll hacia abajo y mostrarla al subir o volver arriba
   useEffect(() => {
@@ -415,6 +436,22 @@ export default function FloatingControlBar() {
                   <p className="text-[11px] text-gray-600 mt-1">Acciones · volumen · biblioteca</p>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={handleBackup}
+                    disabled={backupState === 'working'}
+                    title="Descargar copia de seguridad de todos tus datos (JSON)"
+                    className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 ${
+                      backupState === 'error'
+                        ? 'bg-red-500/15 text-red-300'
+                        : 'bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white'
+                    }`}
+                  >
+                    {backupState === 'working'
+                      ? '⏳ Preparando…'
+                      : backupState === 'done'
+                        ? '✓ Copia descargada'
+                        : '💾 Copia'}
+                  </button>
                   <button
                     onClick={goToMusic}
                     className="text-xs px-3 py-1.5 rounded-lg bg-mint/10 text-mint font-semibold hover:bg-mint/20 transition-colors"
