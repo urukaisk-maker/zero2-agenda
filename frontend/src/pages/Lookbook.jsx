@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
+import { readLS } from '../lib/safeStorage';
 
 const FACE_SHAPES = [
   {
@@ -122,7 +123,7 @@ export default function Lookbook() {
           return;
         }
       }
-      const local = JSON.parse(localStorage.getItem(localKey) || '[]');
+      const local = readLS(localKey, []);
       setItems(local);
     } catch (err) {
       console.error('Error cargando lookbook:', err);

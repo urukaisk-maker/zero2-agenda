@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
+import { readLS } from '../lib/safeStorage';
 
 const STATUS_OPTIONS = [
   { id: 'idea', label: '💡 Idea', badge: 'bg-lilac/20 text-lilac border-lilac/40' },
@@ -97,7 +98,7 @@ export default function Proyectos() {
         }
       }
 
-      const local = JSON.parse(localStorage.getItem(localKey) || 'null');
+      const local = readLS(localKey, null);
       if (local && local.length > 0) {
         setProjects(local);
       } else {

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { readLS } from './safeStorage';
 
 // Configuración de Supabase
 // Si no tienes Supabase configurado, la app usará datos mock/localStorage
@@ -134,7 +135,7 @@ export const db = {
   // Eventos
   getEvents: async (userId) => {
     if (!supabase) {
-      const events = JSON.parse(localStorage.getItem(`events_${userId}`) || '[]');
+      const events = readLS(`events_${userId}`, []);
       return { data: events, error: null };
     }
     
@@ -145,7 +146,7 @@ export const db = {
 
   createEvent: async (event) => {
     if (!supabase) {
-      const events = JSON.parse(localStorage.getItem(`events_${event.user_id}`) || '[]');
+      const events = readLS(`events_${event.user_id}`, []);
       const newEvent = { ...event, id: Date.now() };
       events.push(newEvent);
       localStorage.setItem(`events_${event.user_id}`, JSON.stringify(events));
@@ -160,7 +161,7 @@ export const db = {
     if (!supabase) {
       // Buscar en todos los eventos del usuario
       const userId = updates.user_id;
-      const events = JSON.parse(localStorage.getItem(`events_${userId}`) || '[]');
+      const events = readLS(`events_${userId}`, []);
       const updated = events.map(e => e.id === id ? { ...e, ...updates } : e);
       localStorage.setItem(`events_${userId}`, JSON.stringify(updated));
       return { data: updated.filter(e => e.id === id), error: null };
@@ -175,7 +176,7 @@ export const db = {
       // Buscar y eliminar en todos los eventos
       const keys = Object.keys(localStorage).filter(k => k.startsWith('events_'));
       keys.forEach(key => {
-        const events = JSON.parse(localStorage.getItem(key) || '[]');
+        const events = readLS(key, []);
         const filtered = events.filter(e => e.id !== id);
         localStorage.setItem(key, JSON.stringify(filtered));
       });
@@ -189,7 +190,7 @@ export const db = {
   // Diario
   getDiaryEntries: async (userId) => {
     if (!supabase) {
-      const entries = JSON.parse(localStorage.getItem(`diary_${userId}`) || '[]');
+      const entries = readLS(`diary_${userId}`, []);
       return { data: entries, error: null };
     }
     
@@ -200,7 +201,7 @@ export const db = {
 
   createDiaryEntry: async (entry) => {
     if (!supabase) {
-      const entries = JSON.parse(localStorage.getItem(`diary_${entry.user_id}`) || '[]');
+      const entries = readLS(`diary_${entry.user_id}`, []);
       const newEntry = { ...entry, id: Date.now() };
       entries.push(newEntry);
       localStorage.setItem(`diary_${entry.user_id}`, JSON.stringify(entries));
@@ -214,7 +215,7 @@ export const db = {
   // Misiones
   getMissions: async (userId) => {
     if (!supabase) {
-      const missions = JSON.parse(localStorage.getItem(`missions_${userId}`) || '[]');
+      const missions = readLS(`missions_${userId}`, []);
       return { data: missions, error: null };
     }
     
@@ -224,7 +225,7 @@ export const db = {
 
   createMission: async (mission) => {
     if (!supabase) {
-      const missions = JSON.parse(localStorage.getItem(`missions_${mission.user_id}`) || '[]');
+      const missions = readLS(`missions_${mission.user_id}`, []);
       const newMission = { ...mission, id: Date.now() };
       missions.push(newMission);
       localStorage.setItem(`missions_${mission.user_id}`, JSON.stringify(missions));
@@ -238,7 +239,7 @@ export const db = {
   // Hábitos
   getHabits: async (userId) => {
     if (!supabase) {
-      const habits = JSON.parse(localStorage.getItem(`habits_${userId}`) || '[]');
+      const habits = readLS(`habits_${userId}`, []);
       return { data: habits, error: null };
     }
     
@@ -248,7 +249,7 @@ export const db = {
 
   createHabit: async (habit) => {
     if (!supabase) {
-      const habits = JSON.parse(localStorage.getItem(`habits_${habit.user_id}`) || '[]');
+      const habits = readLS(`habits_${habit.user_id}`, []);
       const newHabit = { ...habit, id: Date.now() };
       habits.push(newHabit);
       localStorage.setItem(`habits_${habit.user_id}`, JSON.stringify(habits));
@@ -262,7 +263,7 @@ export const db = {
   // Recetas
   getRecipes: async (userId) => {
     if (!supabase) {
-      const recipes = JSON.parse(localStorage.getItem(`recipes_${userId}`) || '[]');
+      const recipes = readLS(`recipes_${userId}`, []);
       return { data: recipes, error: null };
     }
     
@@ -272,7 +273,7 @@ export const db = {
 
   createRecipe: async (recipe) => {
     if (!supabase) {
-      const recipes = JSON.parse(localStorage.getItem(`recipes_${recipe.user_id}`) || '[]');
+      const recipes = readLS(`recipes_${recipe.user_id}`, []);
       const newRecipe = { ...recipe, id: Date.now() };
       recipes.push(newRecipe);
       localStorage.setItem(`recipes_${recipe.user_id}`, JSON.stringify(recipes));

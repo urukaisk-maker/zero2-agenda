@@ -41,11 +41,5 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Instalar dependencias
         run: npm ci
-      - name: Sintaxis
-        run: node --check server.js
-      - name: Arranque en modo producción con JWT_SECRET de prueba
-        run: |
-          JWT_SECRET=$(openssl rand -hex 32) NODE_ENV=production PORT=3199 timeout 5 node server.js &
-          sleep 2
-          curl -sf http://localhost:3199/api/categories > /dev/null
-          echo "API respondió correctamente"
+      - name: Tests de la API (arranque + auth + CRUD + CORS)
+        run: npm test

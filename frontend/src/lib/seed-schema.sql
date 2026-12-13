@@ -1,3 +1,10 @@
+-- =============================================================================
+-- IMPORTANTE — RE-EJECUCIÓN SEGURA: este archivo es idempotente.
+-- Puedes volver a ejecutarlo entero en el SQL Editor de Supabase sin errores:
+--   * cada policy va precedida de `drop policy if exists`
+--   * tablas/índices usan `if not exists`
+-- Los `alter table ... enable row level security` no tienen efecto secundario.
+-- =============================================================================
 -- ============================================================================
 -- Zero Two Agenda - Supabase Schema & Seed Script
 -- ============================================================================
@@ -191,81 +198,133 @@ alter table lookbook_items enable row level security;
 -- ============================================================================
 
 -- events
+drop policy if exists "Users can view their own events" on events;
 create policy "Users can view their own events" on events for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own events" on events;
 create policy "Users can create their own events" on events for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own events" on events;
 create policy "Users can update their own events" on events for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own events" on events;
 create policy "Users can delete their own events" on events for delete using (auth.uid() = user_id);
 
 -- diary_entries
+drop policy if exists "Users can view their own diary entries" on diary_entries;
 create policy "Users can view their own diary entries" on diary_entries for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own diary entries" on diary_entries;
 create policy "Users can create their own diary entries" on diary_entries for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own diary entries" on diary_entries;
 create policy "Users can update their own diary entries" on diary_entries for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own diary entries" on diary_entries;
 create policy "Users can delete their own diary entries" on diary_entries for delete using (auth.uid() = user_id);
 
 -- time_capsules
+drop policy if exists "Users can view their own time capsules" on time_capsules;
 create policy "Users can view their own time capsules" on time_capsules for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own time capsules" on time_capsules;
 create policy "Users can create their own time capsules" on time_capsules for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own time capsules" on time_capsules;
 create policy "Users can update their own time capsules" on time_capsules for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own time capsules" on time_capsules;
 create policy "Users can delete their own time capsules" on time_capsules for delete using (auth.uid() = user_id);
 
 -- missions
+drop policy if exists "Users can view their own missions" on missions;
 create policy "Users can view their own missions" on missions for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own missions" on missions;
 create policy "Users can create their own missions" on missions for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own missions" on missions;
 create policy "Users can update their own missions" on missions for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own missions" on missions;
 create policy "Users can delete their own missions" on missions for delete using (auth.uid() = user_id);
 
 -- habits
+drop policy if exists "Users can view their own habits" on habits;
 create policy "Users can view their own habits" on habits for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own habits" on habits;
 create policy "Users can create their own habits" on habits for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own habits" on habits;
 create policy "Users can update their own habits" on habits for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own habits" on habits;
 create policy "Users can delete their own habits" on habits for delete using (auth.uid() = user_id);
 
 -- recipes
+drop policy if exists "Users can view their own recipes" on recipes;
 create policy "Users can view their own recipes" on recipes for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own recipes" on recipes;
 create policy "Users can create their own recipes" on recipes for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own recipes" on recipes;
 create policy "Users can update their own recipes" on recipes for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own recipes" on recipes;
 create policy "Users can delete their own recipes" on recipes for delete using (auth.uid() = user_id);
 
 -- meal_plan
+drop policy if exists "Users can view their own meal plan" on meal_plan;
 create policy "Users can view their own meal plan" on meal_plan for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own meal plan" on meal_plan;
 create policy "Users can create their own meal plan" on meal_plan for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own meal plan" on meal_plan;
 create policy "Users can update their own meal plan" on meal_plan for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own meal plan" on meal_plan;
 create policy "Users can delete their own meal plan" on meal_plan for delete using (auth.uid() = user_id);
 
 -- task_completion
+drop policy if exists "Users can view their own task completions" on task_completion;
 create policy "Users can view their own task completions" on task_completion for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own task completions" on task_completion;
 create policy "Users can create their own task completions" on task_completion for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own task completions" on task_completion;
 create policy "Users can update their own task completions" on task_completion for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own task completions" on task_completion;
 create policy "Users can delete their own task completions" on task_completion for delete using (auth.uid() = user_id);
 
 -- transactions
+drop policy if exists "Users can view their own transactions" on transactions;
 create policy "Users can view their own transactions" on transactions for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own transactions" on transactions;
 create policy "Users can create their own transactions" on transactions for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own transactions" on transactions;
 create policy "Users can update their own transactions" on transactions for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own transactions" on transactions;
 create policy "Users can delete their own transactions" on transactions for delete using (auth.uid() = user_id);
 
 -- goals
+drop policy if exists "Users can view their own goals" on goals;
 create policy "Users can view their own goals" on goals for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own goals" on goals;
 create policy "Users can create their own goals" on goals for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own goals" on goals;
 create policy "Users can update their own goals" on goals for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own goals" on goals;
 create policy "Users can delete their own goals" on goals for delete using (auth.uid() = user_id);
 
 -- sleep
+drop policy if exists "Users can view their own sleep" on sleep;
 create policy "Users can view their own sleep" on sleep for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own sleep" on sleep;
 create policy "Users can create their own sleep" on sleep for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own sleep" on sleep;
 create policy "Users can update their own sleep" on sleep for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own sleep" on sleep;
 create policy "Users can delete their own sleep" on sleep for delete using (auth.uid() = user_id);
 
 -- projects
+drop policy if exists "Users can view their own projects" on projects;
 create policy "Users can view their own projects" on projects for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own projects" on projects;
 create policy "Users can create their own projects" on projects for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own projects" on projects;
 create policy "Users can update their own projects" on projects for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own projects" on projects;
 create policy "Users can delete their own projects" on projects for delete using (auth.uid() = user_id);
 
 -- lookbook_items
+drop policy if exists "Users can view their own lookbook items" on lookbook_items;
 create policy "Users can view their own lookbook items" on lookbook_items for select using (auth.uid() = user_id);
+drop policy if exists "Users can create their own lookbook items" on lookbook_items;
 create policy "Users can create their own lookbook items" on lookbook_items for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update their own lookbook items" on lookbook_items;
 create policy "Users can update their own lookbook items" on lookbook_items for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete their own lookbook items" on lookbook_items;
 create policy "Users can delete their own lookbook items" on lookbook_items for delete using (auth.uid() = user_id);
 
 -- salon_clients
@@ -282,6 +341,7 @@ create table if not exists salon_clients (
   created_at timestamptz default now()
 );
 alter table salon_clients enable row level security;
+drop policy if exists "Users can manage own salon_clients" on salon_clients;
 create policy "Users can manage own salon_clients" on salon_clients for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ============================================================================
@@ -292,6 +352,9 @@ create index if not exists idx_diary_user_created on diary_entries(user_id, crea
 create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
 create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
 create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);
+create index if not exists idx_salon_tx_user_date on salon_transactions(user_id, date desc);
+create index if not exists idx_salon_stock_user on salon_stock(user_id, name);
+create index if not exists idx_wishlist_user on wishlist_trips(user_id, created_at desc);
 
 -- salon_transactions, salon_stock, wishlist_trips
 create table if not exists salon_transactions (
@@ -306,6 +369,7 @@ create table if not exists salon_transactions (
   created_at timestamptz default now()
 );
 alter table salon_transactions enable row level security;
+drop policy if exists "Users can manage own salon_transactions" on salon_transactions;
 create policy "Users can manage own salon_transactions" on salon_transactions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create table if not exists salon_stock (
@@ -320,6 +384,7 @@ create table if not exists salon_stock (
   created_at timestamptz default now()
 );
 alter table salon_stock enable row level security;
+drop policy if exists "Users can manage own salon_stock" on salon_stock;
 create policy "Users can manage own salon_stock" on salon_stock for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create table if not exists wishlist_trips (
@@ -338,4 +403,5 @@ create table if not exists wishlist_trips (
   created_at timestamptz default now()
 );
 alter table wishlist_trips enable row level security;
+drop policy if exists "Users can manage own wishlist_trips" on wishlist_trips;
 create policy "Users can manage own wishlist_trips" on wishlist_trips for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

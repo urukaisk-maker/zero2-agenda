@@ -8,7 +8,8 @@ const jwt = require('jsonwebtoken');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const DATA_DIR = path.join(__dirname, 'data');
+// DATA_DIR configurable: los tests usan un directorio temporal aislado
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 
 // Secreto JWT: nunca usar un valor hardcodeado. En producción sin JWT_SECRET
 // (o con el placeholder de .env.example) el servidor no arranca; en desarrollo

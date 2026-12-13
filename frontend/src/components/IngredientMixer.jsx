@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { readLS } from '../lib/safeStorage';
 
 // Ingredientes para el minijuego
 const INGREDIENTS = [
@@ -64,7 +65,7 @@ export default function IngredientMixer({ onClose }) {
 
   // Cargar recetas descubiertas desde localStorage
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem('discoveredRecipes') || '[]');
+    const saved = readLS('discoveredRecipes', []);
     setDiscoveredRecipes(saved);
   }, []);
 

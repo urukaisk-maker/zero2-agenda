@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { readLS } from '../lib/safeStorage';
 
 // Hábitos por defecto
 const DEFAULT_HABITS = [
@@ -26,7 +27,7 @@ const COLLECTIBLE_PLANTS = [
 export function useHabitTracker() {
   const [habits, setHabits] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('habitTracker_habits') || '[]');
+      const saved = readLS('habitTracker_habits', []);
       return saved.length > 0 ? saved : DEFAULT_HABITS;
     } catch {
       return DEFAULT_HABITS;
@@ -34,28 +35,28 @@ export function useHabitTracker() {
   });
   const [completedHabits, setCompletedHabits] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('habitTracker_completed') || '{}');
+      return readLS('habitTracker_completed', {});
     } catch {
       return {};
     }
   });
   const [streaks, setStreaks] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('habitTracker_streaks') || '{}');
+      return readLS('habitTracker_streaks', {});
     } catch {
       return {};
     }
   });
   const [unlockedPlants, setUnlockedPlants] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('habitTracker_unlockedPlants') || '[]');
+      return readLS('habitTracker_unlockedPlants', []);
     } catch {
       return [];
     }
   });
   const [gardenPlants, setGardenPlants] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('habitTracker_garden') || '[]');
+      return readLS('habitTracker_garden', []);
     } catch {
       return [];
     }

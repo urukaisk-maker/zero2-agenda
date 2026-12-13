@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
+import { readLS } from '../lib/safeStorage';
 
 const DEFAULT_SERVICES_MENU = [
   { id: 's1', name: 'Corte + Lavado + Peinado', price: 32, duration: '45 min', category: 'Corte' },
@@ -78,7 +79,7 @@ export default function SalonCaja() {
       // Transactions
       let localTx = [];
       try {
-        localTx = JSON.parse(localStorage.getItem(txKey) || '[]');
+        localTx = readLS(txKey, []);
       } catch {
         localTx = [];
       }
