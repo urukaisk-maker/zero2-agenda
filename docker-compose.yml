@@ -10,7 +10,8 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3001
-      - JWT_SECRET=${JWT_SECRET:-cambia-esta-clave-en-produccion}
+      # Requerido: sin él el backend no arranca en producción (ver .env.example).
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET no definido — copia .env.example a .env y genera una clave con `openssl rand -hex 32`}
     networks:
       - zero2-net
     healthcheck:
@@ -29,6 +30,8 @@ services:
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
         # Vacío = peticiones relativas (/api) resueltas por nginx -> backend
         VITE_API_URL: ${VITE_API_URL:-}
+        # true = modo demo en producción (datos solo en localStorage)
+        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-}
     container_name: zero2-frontend
     restart: unless-stopped
     ports:

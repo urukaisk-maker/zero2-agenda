@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { sanitizeHtml } from '../lib/sanitize';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
 
@@ -738,7 +739,7 @@ export default function Peluqueria() {
                   <div className="font-semibold text-sm">{hit.title}</div>
                   <div
                     className="text-xs text-gray-400 line-clamp-2 mt-1"
-                    dangerouslySetInnerHTML={{ __html: hit.snippet }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(hit.snippet) }}
                   />
                 </button>
               ))}

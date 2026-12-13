@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO, startOfYear, endOfYear, eachMonthOfInterval, getMonth, getYear } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
+import { sanitizeHtml } from '../lib/sanitize';
 
 // Mapeo de moods a colores (debe coincidir con MOOD_OPTIONS de Diario.jsx)
 const MOOD_COLORS = {
@@ -425,7 +426,9 @@ export default function MemoryTree({ user }) {
               <div
                 className="text-gray-200 leading-relaxed mb-6"
                 style={{ fontFamily: 'Caveat, cursive', fontSize: '16px' }}
-                dangerouslySetInnerHTML={{ __html: selectedEntry.content || '<p class="text-gray-500">Sin contenido...</p>' }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeHtml(selectedEntry.content) || '<p class="text-gray-500">Sin contenido...</p>',
+                }}
               />
 
               {/* Medios adjuntos */}

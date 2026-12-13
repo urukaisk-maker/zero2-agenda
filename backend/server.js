@@ -2,16 +2,57 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs').promises;
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const DATA_DIR = path.join(__dirname, 'data');
-const SECRET_KEY = process.env.JWT_SECRET || 'zero2-secret-key-2024';
 
-app.use(cors());
-app.use(express.json());
+// Secreto JWT: nunca usar un valor hardcodeado. En producción sin JWT_SECRET
+// (o con el placeholder de .env.example) el servidor no arranca; en desarrollo
+// usa una clave efímera (los tokens caducan al reiniciar).
+const PLACEHOLDER_SECRET = 'cambia-esta-clave';
+const SECRET_KEY = (() => {
+  const secret = process.env.JWT_SECRET;
+  const isUsable = typeof secret === 'string'
+    && secret.length >= 32
+    && !secret.startsWith(PLACEHOLDER_SECRET);
+  if (isUsable) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    console.error(
+      'FATAL: JWT_SECRET no está definido o sigue siendo un placeholder. ' +
+      'Genera uno con `openssl rand -hex 32` y exporta JWT_SECRET antes de arrancar.'
+    );
+    process.exit(1);
+  }
+  console.warn('AVISO: JWT_SECRET no definido — usando clave efímera solo para desarrollo.');
+  return crypto.randomBytes(32).toString('hex');
+})();
+
+// CORS restringido si se define CORS_ORIGIN (lista separada por comas),
+// abierto por defecto con aviso en producción.
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : {}));
+if (!allowedOrigins.length && process.env.NODE_ENV === 'production') {
+  console.warn('AVISO: CORS_ORIGIN no definido — el backend acepta peticiones de cualquier origen.');
+}
+app.use(express.json({ limit: '1mb' }));
+
+const RESERVED_BODY_FIELDS = ['id', 'userId', 'createdAt', 'updatedAt'];
+
+// Copia del body descartando campos reservados: evita que un PUT sobrescriba
+// id/userId/createdAt (mass assignment).
+function safeBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+  const clean = { ...body };
+  RESERVED_BODY_FIELDS.forEach((k) => { delete clean[k]; });
+  return clean;
+}
 
 async function ensureDataDir() {
   try { await fs.mkdir(DATA_DIR, { recursive: true }); } catch (error) { console.error('Error:', error); }
@@ -57,13 +98,15 @@ app.post('/api/auth/register', async (req, res) => {
   try {
     await ensureDataDir();
     const users = await readJSON('users.json');
-    const { username, password, email } = req.body;
+    const { username, password, email } = req.body || {};
+    if (typeof username !== 'string' || !username.trim()) return res.status(400).json({ error: 'Usuario requerido' });
+    if (typeof password !== 'string' || password.length < 4) return res.status(400).json({ error: 'Contraseña requerida (mínimo 4 caracteres)' });
     if (users.find(u => u.username === username)) return res.status(400).json({ error: 'Usuario ya existe' });
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = { id: Date.now().toString(), username, email, password: hashedPassword, createdAt: new Date().toISOString() };
     users.push(newUser);
     await writeJSON('users.json', users);
-    const token = jwt.sign({ id: newUser.id, username }, SECRET_KEY);
+    const token = jwt.sign({ id: newUser.id, username }, SECRET_KEY, { expiresIn: '7d' });
     res.status(201).json({ token, user: { id: newUser.id, username, email } });
   } catch (error) { res.status(500).json({ error: 'Error en registro' }); }
 });
@@ -72,10 +115,11 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     await ensureDataDir();
     const users = await readJSON('users.json');
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'Usuario y contraseña requeridos' });
     const user = users.find(u => u.username === username);
     if (!user || !(await bcrypt.compare(password, user.password))) return res.status(400).json({ error: 'Credenciales inválidas' });
-    const token = jwt.sign({ id: user.id, username }, SECRET_KEY);
+    const token = jwt.sign({ id: user.id, username }, SECRET_KEY, { expiresIn: '7d' });
     res.json({ token, user: { id: user.id, username, email: user.email } });
   } catch (error) { res.status(500).json({ error: 'Error en login' }); }
 });
@@ -117,7 +161,7 @@ app.put('/api/events/:id', authenticateToken, async (req, res) => {
     const events = await readJSON('events.json');
     const index = events.findIndex(e => e.id === req.params.id && e.userId === req.user.id);
     if (index === -1) return res.status(404).json({ error: 'No encontrado' });
-    events[index] = { ...events[index], ...req.body, updatedAt: new Date().toISOString() };
+    events[index] = { ...events[index], ...safeBody(req.body), updatedAt: new Date().toISOString() };
     await writeJSON('events.json', events);
     res.json(events[index]);
   } catch (error) { res.status(500).json({ error: 'Error' }); }
@@ -150,9 +194,9 @@ app.post('/api/diary', authenticateToken, async (req, res) => {
     const entries = await readJSON('diary.json');
     const existingIndex = entries.findIndex(e => e.userId === req.user.id && e.date === req.body.date);
     if (existingIndex !== -1) {
-      entries[existingIndex] = { ...entries[existingIndex], ...req.body, updatedAt: new Date().toISOString() };
+      entries[existingIndex] = { ...entries[existingIndex], ...safeBody(req.body), updatedAt: new Date().toISOString() };
     } else {
-      entries.push({ id: Date.now().toString(), userId: req.user.id, ...req.body, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      entries.push({ id: Date.now().toString(), userId: req.user.id, ...safeBody(req.body), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     }
     await writeJSON('diary.json', entries);
     res.status(201).json(entries[existingIndex >= 0 ? existingIndex : entries.length - 1]);
@@ -200,7 +244,7 @@ app.put('/api/capsules/:id', authenticateToken, async (req, res) => {
     const capsules = await readJSON('capsules.json');
     const index = capsules.findIndex(c => c.id === req.params.id && c.userId === req.user.id);
     if (index === -1) return res.status(404).json({ error: 'No encontrado' });
-    capsules[index] = { ...capsules[index], ...req.body, updatedAt: new Date().toISOString() };
+    capsules[index] = { ...capsules[index], ...safeBody(req.body), updatedAt: new Date().toISOString() };
     await writeJSON('capsules.json', capsules);
     res.json(capsules[index]);
   } catch (error) { res.status(500).json({ error: 'Error' }); }
@@ -233,9 +277,9 @@ app.post('/api/sleep', authenticateToken, async (req, res) => {
     const sleep = await readJSON('sleep.json');
     const existingIndex = sleep.findIndex(s => s.userId === req.user.id && s.date === req.body.date);
     if (existingIndex !== -1) {
-      sleep[existingIndex] = { ...sleep[existingIndex], ...req.body, updatedAt: new Date().toISOString() };
+      sleep[existingIndex] = { ...sleep[existingIndex], ...safeBody(req.body), updatedAt: new Date().toISOString() };
     } else {
-      sleep.push({ id: Date.now().toString(), userId: req.user.id, ...req.body, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      sleep.push({ id: Date.now().toString(), userId: req.user.id, ...safeBody(req.body), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     }
     await writeJSON('sleep.json', sleep);
     res.status(201).json(sleep[existingIndex >= 0 ? existingIndex : sleep.length - 1]);
@@ -322,7 +366,7 @@ app.put('/api/finance/goals/:id', authenticateToken, async (req, res) => {
     const goals = await readJSON('goals.json');
     const index = goals.findIndex(g => g.id === req.params.id && g.userId === req.user.id);
     if (index === -1) return res.status(404).json({ error: 'No encontrado' });
-    goals[index] = { ...goals[index], ...req.body, updatedAt: new Date().toISOString() };
+    goals[index] = { ...goals[index], ...safeBody(req.body), updatedAt: new Date().toISOString() };
     await writeJSON('goals.json', goals);
     res.json(goals[index]);
   } catch (error) { res.status(500).json({ error: 'Error' }); }
@@ -372,7 +416,7 @@ app.put('/api/missions/:id', authenticateToken, async (req, res) => {
     const missions = await readJSON('missions.json');
     const index = missions.findIndex(m => m.id === req.params.id && m.userId === req.user.id);
     if (index === -1) return res.status(404).json({ error: 'No encontrado' });
-    missions[index] = { ...missions[index], ...req.body };
+    missions[index] = { ...missions[index], ...safeBody(req.body) };
     await writeJSON('missions.json', missions);
     res.json(missions[index]);
   } catch (error) { res.status(500).json({ error: 'Error' }); }
@@ -414,16 +458,14 @@ app.put('/api/habits/:id/complete', authenticateToken, async (req, res) => {
     const habit = habits[index];
     const today = new Date().toISOString().split('T')[0];
     if (!habit.completedDates.includes(today)) {
+      const previousLastCompleted = habit.lastCompleted;
       habit.completedDates.push(today);
       habit.lastCompleted = today;
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayStr = yesterday.toISOString().split('T')[0];
-      if (habit.lastCompleted === yesterdayStr || habit.streak > 0) {
-        habit.streak += 1;
-      } else {
-        habit.streak = 1;
-      }
+      // Racha solo si el último completado fue ayer; si hubo un hueco, se reinicia.
+      habit.streak = previousLastCompleted === yesterdayStr ? habit.streak + 1 : 1;
     }
     await writeJSON('habits.json', habits);
     res.json(habit);

@@ -44,8 +44,10 @@ docker compose up -d --build
 > lo limitan las políticas **RLS** de las 17 tablas. Lo que **nunca** debe ir al repo ni al
 > frontend es la `service_role` / `sb_secret_...`.
 
-Sin esas variables la app arranca igual, pero en modo *offline* (solo `localStorage`,
-sin cuenta ni sincronización en la nube).
+Sin esas variables la app arranca, pero el login queda bloqueado con el aviso
+"Supabase no configurado" (no se crean usuarios falsos). Si quieres el modo
+*offline* de demo (solo `localStorage`, sin nube), añade también
+`VITE_DEMO_MODE=true` al build.
 
 ### Supabase ya verificado
 

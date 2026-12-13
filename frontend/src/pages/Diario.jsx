@@ -134,6 +134,13 @@ export default function Diario() {
   // Función para guardar entrada
   const saveEntry = async () => {
     if (!user) return;
+    if (!supabase) {
+      showNotification(
+        '☁️ Supabase no configurado',
+        'El diario real necesita Supabase. Activa el modo demo o configura VITE_SUPABASE_URL.'
+      );
+      return;
+    }
     try {
       const dateStr = format(selectedDate, 'yyyy-MM-dd');
       const entryData = {

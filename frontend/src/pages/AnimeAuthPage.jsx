@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import ConfigBanner from '../components/ConfigBanner';
 
 const ANIME_MOODS = {
   sakura: {
@@ -744,6 +745,9 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                   {isRegister ? '📜' : '🗝️'}
                 </div>
               </div>
+
+              {/* Aviso de configuración (modo demo / Supabase ausente) */}
+              <ConfigBanner />
 
               {/* Tabs Iniciar Sesión / Crear Cuenta */}
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/45 border border-white/10 mb-5">

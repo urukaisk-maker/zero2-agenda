@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  SPAIN_HOLIDAYS,
+  getSpainHolidays,
   buildGoogleCalendarAddUrl,
   exportEventsToIcs,
   parseIcsEvents,
@@ -80,7 +80,7 @@ export default function Agenda() {
     }
   }, [user, currentDate, viewMode]);
 
-  // Cargar eventos de Supabase
+  // Cargar eventos de Supabase (con fallback a localStorage en modo demo)
   const loadEvents = async () => {
     if (!user) return;
 
@@ -93,17 +93,34 @@ export default function Agenda() {
           start: startOfMonth(currentDate),
           end: endOfMonth(currentDate),
         };
+    const startStr = format(dateRange.start, 'yyyy-MM-dd');
+    const endStr = format(dateRange.end, 'yyyy-MM-dd');
 
     try {
-      const { data, error } = await supabase
-        .from('events')
-        .select('*')
-        .eq('user_id', user.id)
-        .gte('date', format(dateRange.start, 'yyyy-MM-dd'))
-        .lte('date', format(dateRange.end, 'yyyy-MM-dd'))
-        .order('date', { ascending: true });
+      let data = null;
 
-      if (error) throw error;
+      if (supabase) {
+        const { data: rows, error } = await supabase
+          .from('events')
+          .select('*')
+          .eq('user_id', user.id)
+          .gte('date', startStr)
+          .lte('date', endStr)
+          .order('date', { ascending: true });
+        if (error) throw error;
+        data = rows;
+      } else {
+        // Sin Supabase (modo demo): eventos en localStorage
+        let localEvents = [];
+        try {
+          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+        } catch {
+          localEvents = [];
+        }
+        data = localEvents
+          .filter(ev => ev.date >= startStr && ev.date <= endStr)
+          .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      }
 
       if (!data || data.length === 0) {
         const today = new Date().toISOString().split('T')[0];
@@ -112,7 +129,11 @@ export default function Agenda() {
           .map(e => ({ ...e, user_id: user.id }));
 
         if (sampleEventsWithUserId.length > 0) {
-          await supabase.from('events').insert(sampleEventsWithUserId);
+          if (supabase) {
+            await supabase.from('events').insert(sampleEventsWithUserId);
+          } else {
+            localStorage.setItem(`events_${user.id}`, JSON.stringify(sampleEventsWithUserId));
+          }
           setEvents(sampleEventsWithUserId);
         } else {
           setEvents([]);
@@ -130,6 +151,11 @@ export default function Agenda() {
   // Cargar colores de humor del diario
   const loadMoodColors = async () => {
     if (!user) return;
+    // El diario solo existe con Supabase; en modo demo no hay humores que pintar.
+    if (!supabase) {
+      setMoodColors({});
+      return;
+    }
 
     const dateRange = viewMode === 'week'
       ? {
@@ -234,10 +260,25 @@ export default function Agenda() {
     };
 
     try {
-      const { data, error } = await supabase.from('events').insert(eventData).select();
-      if (error) throw error;
+      let saved;
+      if (supabase) {
+        const { data, error } = await supabase.from('events').insert(eventData).select();
+        if (error) throw error;
+        saved = data?.[0] || eventData;
+      } else {
+        // Modo demo: persistir en localStorage
+        let localEvents = [];
+        try {
+          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+        } catch {
+          localEvents = [];
+        }
+        saved = { ...eventData, id: Date.now() };
+        localEvents.push(saved);
+        localStorage.setItem(`events_${user.id}`, JSON.stringify(localEvents));
+      }
 
-      setEvents([...events, data?.[0] || eventData]);
+      setEvents([...events, saved]);
       setShowModal(false);
       setModalData({ title: '', start_time: '', end_time: '', description: '', category: 'personal', recurring: false });
     } catch (error) {
@@ -267,10 +308,25 @@ export default function Agenda() {
     };
 
     try {
-      const { data, error } = await supabase.from('events').insert(eventData).select();
-      if (error) throw error;
+      let saved;
+      if (supabase) {
+        const { data, error } = await supabase.from('events').insert(eventData).select();
+        if (error) throw error;
+        saved = data?.[0] || eventData;
+      } else {
+        // Modo demo: persistir en localStorage
+        let localEvents = [];
+        try {
+          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+        } catch {
+          localEvents = [];
+        }
+        saved = { ...eventData, id: Date.now() };
+        localEvents.push(saved);
+        localStorage.setItem(`events_${user.id}`, JSON.stringify(localEvents));
+      }
 
-      setEvents([...events, data?.[0] || eventData]);
+      setEvents([...events, saved]);
       setQuickTask('');
     } catch (error) {
       console.error('Error añadiendo tarea rápida:', error);
@@ -290,6 +346,19 @@ export default function Agenda() {
     setEvents(prev => prev.filter(ev => ev.id !== event.id));
     if (supabase && user) {
       await supabase.from('events').delete().eq('id', event.id);
+    } else if (user) {
+      // Modo demo: borrar también del localStorage si no era un evento efímero
+      if (typeof event.id === 'number') {
+        try {
+          const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+          localStorage.setItem(
+            `events_${user.id}`,
+            JSON.stringify(localEvents.filter(ev => ev.id !== event.id))
+          );
+        } catch {
+          /* almacenamiento corrupto: ignorar */
+        }
+      }
     }
   };
 
@@ -320,7 +389,15 @@ export default function Agenda() {
       if (error) throw error;
       setEvents(prev => [...prev, ...(data || toInsert)]);
     } else {
-      setEvents(prev => [...prev, ...toInsert]);
+      // Modo demo: persistir en localStorage con ids únicos
+      const withIds = toInsert.map((ev, i) => ({ ...ev, id: Date.now() + i }));
+      try {
+        const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+        localStorage.setItem(`events_${user.id}`, JSON.stringify([...localEvents, ...withIds]));
+      } catch {
+        /* almacenamiento corrupto: solo queda el estado en memoria */
+      }
+      setEvents(prev => [...prev, ...withIds]);
     }
     return toInsert.length;
   };
@@ -358,7 +435,11 @@ export default function Agenda() {
   // Importar festivos de España (de Google Calendar Festivos en España)
   const handleImportSpainHolidays = async () => {
     try {
-      const holidayEvents = SPAIN_HOLIDAYS.map(h => ({
+      const year = currentDate.getFullYear();
+      const holidayEvents = [
+        ...getSpainHolidays(year),
+        ...getSpainHolidays(year + 1),
+      ].map(h => ({
         title: `🎉 ${h.title}`,
         date: h.date,
         start_time: null,

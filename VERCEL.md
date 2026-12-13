@@ -39,8 +39,10 @@ Opcionales (Miha IA ya funciona sin ellas):
 > Son **públicas por diseño** (acaban en el bundle). El acceso lo limitan las políticas
 > RLS. **Nunca** pongas aquí la `service_role` / `sb_secret_...`.
 
-Si olvidas este paso, la web carga pero se queda en modo local (solo `localStorage`):
-sin cuenta y sin nube.
+**Si olvidas este paso**, la web carga pero el login está bloqueado: aparece un aviso
+"Supabase no configurado" y no se crean usuarios falsos. Para recuperar el antiguo
+comportamiento de demo (datos solo en `localStorage` del navegador) define además
+`VITE_DEMO_MODE=true`.
 
 ## 3. Dominio `miha.es`
 
