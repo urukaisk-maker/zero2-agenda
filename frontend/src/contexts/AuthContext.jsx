@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase, isSupabaseAvailable } from '../lib/supabase';
+import { supabase, isSupabaseAvailable, isDemoMode, SUPABASE_MISSING_MSG } from '../lib/supabase';
 import { useSeedData } from '../hooks/useSeedData';
 
 const AuthContext = createContext();
@@ -28,10 +28,18 @@ export function AuthProvider({ children }) {
   // Escuchar cambios en la autenticación
   useEffect(() => {
     if (!isSupabaseAvailable) {
-      // Modo sin Supabase: usar localStorage
-      const mockUser = localStorage.getItem('mockUser');
-      if (mockUser) {
-        setUser(JSON.parse(mockUser));
+      // Sin Supabase: solo se recupera la sesión mock si el modo demo está
+      // permitido (dev o VITE_DEMO_MODE=true). En producción sin configurar,
+      // no se auto-login con datos locales.
+      if (isDemoMode) {
+        const mockUser = localStorage.getItem('mockUser');
+        if (mockUser) {
+          try {
+            setUser(JSON.parse(mockUser));
+          } catch {
+            localStorage.removeItem('mockUser');
+          }
+        }
       }
       setLoading(false);
       return;
@@ -48,6 +56,10 @@ export function AuthProvider({ children }) {
           app_metadata: session.user.app_metadata || {}
         });
       }
+      setLoading(false);
+    }).catch((err) => {
+      // Sin catch, loading queda true y PrivateRoute muestra spinner infinito.
+      console.error('Error obteniendo sesión de Supabase:', err);
       setLoading(false);
     });
 
@@ -75,6 +87,7 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     try {
       if (!isSupabaseAvailable) {
+        if (!isDemoMode) return { success: false, error: SUPABASE_MISSING_MSG };
         // Fallback: crear usuario mock
         const mockUser = createMockUser(email);
         localStorage.setItem('mockUser', JSON.stringify(mockUser));
@@ -111,6 +124,7 @@ export function AuthProvider({ children }) {
     try {
       const cleanName = displayName?.trim() || '';
       if (!isSupabaseAvailable) {
+        if (!isDemoMode) return { success: false, error: SUPABASE_MISSING_MSG };
         // Fallback: crear usuario mock
         const mockUser = createMockUser(email, cleanName);
         localStorage.setItem('mockUser', JSON.stringify(mockUser));
@@ -178,6 +192,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     isSupabaseAvailable,
+    isDemoMode,
   };
 
   // Seed de datos automático después del primer login

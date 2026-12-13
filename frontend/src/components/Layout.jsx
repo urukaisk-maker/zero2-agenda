@@ -14,6 +14,7 @@ import AnimatedBackground from './AnimatedBackground';
 import MihaPet, { useMiha } from './MihaPet';
 import Logo from './Logo';
 import MihaAIChat from './MihaAIChat';
+import ConfigBanner from './ConfigBanner';
 
 class RouteErrorBoundary extends React.Component {
   constructor(props) {
@@ -278,6 +279,7 @@ export default function Layout() {
 
       {/* Contenido principal */}
       <main className={`flex-1 pt-16 pb-28 ${!isMobile ? 'ml-20' : ''} main-content-wrapper`}>
+        <ConfigBanner />
         <RouteErrorBoundary resetKey={location.pathname}>
           <div key={location.pathname} className="min-h-full">
             <Outlet />

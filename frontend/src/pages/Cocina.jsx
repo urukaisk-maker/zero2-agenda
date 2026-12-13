@@ -3,6 +3,7 @@ import { format, startOfWeek, eachDayOfInterval, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
+import { sanitizeHtml } from '../lib/sanitize';
 import KitchenDashboard from '../components/KitchenDashboard';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
@@ -721,7 +722,7 @@ export default function Cocina() {
                     {selectedRecipe.summary && (
                       <p
                         className="text-sm text-gray-400 mt-2 max-w-md"
-                        dangerouslySetInnerHTML={{ __html: selectedRecipe.summary.substring(0, 150) + '...' }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedRecipe.summary?.substring(0, 150) || '') + '…' }}
                       />
                     )}
                   </div>

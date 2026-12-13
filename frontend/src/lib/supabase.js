@@ -19,10 +19,21 @@ export const supabase = hasValidConfig
 // Indicador de si Supabase está disponible
 export const isSupabaseAvailable = hasValidConfig;
 
+// Sin Supabase configurado solo se permite el modo demo (mock/localStorage) en
+// desarrollo, o en producción si se activa explícitamente con VITE_DEMO_MODE=true.
+// Así, olvidar las variables de entorno en producción NO crea usuarios falsos.
+export const isDemoMode = !hasValidConfig &&
+  (!import.meta.env.PROD || import.meta.env.VITE_DEMO_MODE === 'true');
+
+export const SUPABASE_MISSING_MSG =
+  'Supabase no está configurado. Define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY y recompila' +
+  (import.meta.env.PROD ? ' (o activa VITE_DEMO_MODE=true para modo demo).' : '.');
+
 // Funciones de autenticación
 export const auth = {
   signUp: async (email, password, username) => {
     if (!supabase) {
+      if (!isDemoMode) return { data: null, error: { message: SUPABASE_MISSING_MSG } };
       // Fallback: crear usuario mock en localStorage
       const mockUser = {
         id: 'mock-user-' + Date.now(),
@@ -48,6 +59,7 @@ export const auth = {
 
   signIn: async (email, password) => {
     if (!supabase) {
+      if (!isDemoMode) return { data: null, error: { message: SUPABASE_MISSING_MSG } };
       // Fallback: usuario mock
       const mockUser = {
         id: 'mock-user-' + Date.now(),
@@ -80,8 +92,14 @@ export const auth = {
 
   getUser: async () => {
     if (!supabase) {
+      if (!isDemoMode) return null;
       const mockUser = localStorage.getItem('mockUser');
-      return mockUser ? JSON.parse(mockUser) : null;
+      if (!mockUser) return null;
+      try {
+        return JSON.parse(mockUser);
+      } catch {
+        return null;
+      }
     }
     
     const { data: { user } } = await supabase.auth.getUser();
@@ -90,10 +108,18 @@ export const auth = {
 
   onAuthStateChange: (callback) => {
     if (!supabase) {
+      if (!isDemoMode) {
+        callback('SIGNED_OUT', null);
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      }
       // Simular cambio de estado con localStorage
       const checkAuth = () => {
         const user = localStorage.getItem('mockUser');
-        callback('SIGNED_IN', user ? JSON.parse(user) : null);
+        let parsed = null;
+        if (user) {
+          try { parsed = JSON.parse(user); } catch { parsed = null; }
+        }
+        callback('SIGNED_IN', parsed);
       };
       checkAuth();
       return { data: { subscription: { unsubscribe: () => {} } } };

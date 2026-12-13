@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotification } from '../components/NotificationSystem';
+import { sanitizeHtml } from '../lib/sanitize';
 import {
   searchRecipesByIngredients,
   getRandomRecipes,
@@ -487,7 +488,7 @@ function RecipeDetailsModal({ recipe, onClose, onSave }) {
                 {recipe.ingredients.map((ing, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm text-gray-300">
                     <span className="w-2 h-2 bg-mint rounded-full"></span>
-                    <span dangerouslySetInnerHTML={{ __html: ing.original || `${ing.amount?.metric?.value || ''} ${ing.name}` }} />
+                    <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(ing.original || `${ing.amount?.metric?.value || ''} ${ing.name}`) }} />
                   </div>
                 ))}
               </div>
@@ -504,7 +505,7 @@ function RecipeDetailsModal({ recipe, onClose, onSave }) {
                     <span className="w-6 h-6 bg-mint/20 border border-mint/30 rounded-full flex items-center justify-center text-xs text-mint flex-shrink-0">
                       {step.number}
                     </span>
-                    <p className="text-sm text-gray-300" dangerouslySetInnerHTML={{ __html: step.step }} />
+                    <p className="text-sm text-gray-300" dangerouslySetInnerHTML={{ __html: sanitizeHtml(step.step) }} />
                   </div>
                 ))}
               </div>

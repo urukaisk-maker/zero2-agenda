@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format, parseISO, isBefore, isToday, differenceInDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
+import { sanitizeHtml } from '../lib/sanitize';
 import { useMiha } from './MihaPet';
 
 // Mensajes de Miha para las cápsulas
@@ -394,7 +395,7 @@ export default function TimeCapsule({ user, miha: propMiha }) {
                         <div
                           className="text-gray-200 leading-relaxed"
                           style={{ fontFamily: 'Caveat, cursive', fontSize: '15px' }}
-                          dangerouslySetInnerHTML={{ __html: capsule.content.replace(/\n/g, '<br>') }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml((capsule.content || '').replace(/\n/g, '<br>')) }}
                         />
                       </div>
                     ) : (
