@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { readLS } from '../lib/safeStorage';
 
 // Insignias de Zero Two
 const BADGES = [
@@ -17,7 +18,7 @@ export default function GamificationSystem({ events = [], focusModeCount = 0, on
 
   // Cargar insignias desbloqueadas desde localStorage
   useEffect(() => {
-    const savedBadges = JSON.parse(localStorage.getItem('zeroTwoBadges') || '[]');
+    const savedBadges = readLS('zeroTwoBadges', []);
     setBadges(savedBadges);
   }, []);
 

@@ -9,6 +9,7 @@ import HabitTracker from '../components/HabitTracker';
 import AnimeList from '../components/AnimeList';
 import WellnessCenter from '../components/WellnessCenter';
 import KlaxoCoins from '../components/KlaxoCoins';
+import { readLS } from '../lib/safeStorage';
 
 // 10 frases icónicas de Zero Two
 const ZERO_TWO_PHRASES = [
@@ -85,7 +86,7 @@ export default function Dashboard() {
     if (!user) return;
 
     if (!supabase) {
-      const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]')
+      const localEvents = readLS(`events_${user.id}`, [])
         .filter(e => e.date === todayStr);
       setTodayEvents(localEvents);
       setPendingCount(localEvents.filter(e => !e.completed).length);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotification } from '../components/NotificationSystem';
+import { readLS } from '../lib/safeStorage';
 import {
   searchAnime,
   getUserAnimeList,
@@ -101,7 +102,7 @@ export default function AnimeList() {
     };
     
     // Guardar en localStorage (simulando la integración con Supabase)
-    const existingEvents = JSON.parse(localStorage.getItem('agenda_events') || '[]');
+    const existingEvents = readLS('agenda_events', []);
     existingEvents.push({ ...eventData, id: Date.now() });
     localStorage.setItem('agenda_events', JSON.stringify(existingEvents));
     

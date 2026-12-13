@@ -23,7 +23,7 @@
     "react-dom": "^18.2.0",
     "react-draggable": "^4.7.0",
     "react-quill": "^2.0.0",
-    "react-router-dom": "^6.21.3"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
@@ -31,7 +31,13 @@
     "autoprefixer": "^10.5.4",
     "postcss": "^8.5.23",
     "tailwindcss": "^4.3.3",
-    "vite": "^5.0.0",
-    "vitest": "^3.2.7"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "tinypool": "^2.1.2"
   }
 }

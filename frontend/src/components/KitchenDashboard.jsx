@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNotification } from '../components/NotificationSystem';
 import { sanitizeHtml } from '../lib/sanitize';
+import { readLS } from '../lib/safeStorage';
 import {
   searchRecipesByIngredients,
   getRandomRecipes,
@@ -37,7 +38,7 @@ export default function KitchenDashboard() {
 
   // Cargar recetas personales desde localStorage
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem('personalRecipes') || '[]');
+    const saved = readLS('personalRecipes', []);
     setPersonalRecipes(saved);
   }, []);
 

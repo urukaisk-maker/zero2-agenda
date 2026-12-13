@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { format, startOfWeek, eachDayOfInterval, addDays, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -56,15 +56,25 @@ export function useSeedData(user) {
   const [hasSeeded, setHasSeeded] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   const [error, setError] = useState(null);
+  // Un intento por usuario por sesión: evita bucles de reintento si la API
+  // falla, y permite seedear a otro usuario tras logout/login en el mismo SPA
+  // (antes el estado era global y el segundo usuario nunca seedeaba).
+  const attemptedRef = useRef(null);
 
   const checkAndSeed = useCallback(async () => {
-    if (!user || hasSeeded || isSeeding || activeSeedUsers.has(user.id)) return;
+    // Ojo: no usar `hasSeeded` en la guardia — es estado global del provider
+    // y bloquearía el seed de un segundo usuario tras logout/login.
+    if (!user || isSeeding) return;
+    if (attemptedRef.current === user.id) return;
+    if (activeSeedUsers.has(user.id)) return;
 
     if (!supabase) {
+      attemptedRef.current = user.id;
       setHasSeeded(true);
       return;
     }
 
+    attemptedRef.current = user.id;
     activeSeedUsers.add(user.id);
     setIsSeeding(true);
     setError(null);
@@ -193,6 +203,7 @@ export function useSeedData(user) {
       console.error('[useSeedData] Error durante el seeding:', err);
       setError(err.message || 'Error desconocido durante el seeding');
     } finally {
+      activeSeedUsers.delete(user.id);
       setIsSeeding(false);
     }
   }, [user, hasSeeded, isSeeding]);

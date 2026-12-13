@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { readLS } from '../lib/safeStorage';
 import {
   getSpainHolidays,
   buildGoogleCalendarAddUrl,
@@ -113,7 +114,7 @@ export default function Agenda() {
         // Sin Supabase (modo demo): eventos en localStorage
         let localEvents = [];
         try {
-          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+          localEvents = readLS(`events_${user.id}`, []);
         } catch {
           localEvents = [];
         }
@@ -269,7 +270,7 @@ export default function Agenda() {
         // Modo demo: persistir en localStorage
         let localEvents = [];
         try {
-          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+          localEvents = readLS(`events_${user.id}`, []);
         } catch {
           localEvents = [];
         }
@@ -317,7 +318,7 @@ export default function Agenda() {
         // Modo demo: persistir en localStorage
         let localEvents = [];
         try {
-          localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+          localEvents = readLS(`events_${user.id}`, []);
         } catch {
           localEvents = [];
         }
@@ -350,7 +351,7 @@ export default function Agenda() {
       // Modo demo: borrar también del localStorage si no era un evento efímero
       if (typeof event.id === 'number') {
         try {
-          const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+          const localEvents = readLS(`events_${user.id}`, []);
           localStorage.setItem(
             `events_${user.id}`,
             JSON.stringify(localEvents.filter(ev => ev.id !== event.id))
@@ -392,7 +393,7 @@ export default function Agenda() {
       // Modo demo: persistir en localStorage con ids únicos
       const withIds = toInsert.map((ev, i) => ({ ...ev, id: Date.now() + i }));
       try {
-        const localEvents = JSON.parse(localStorage.getItem(`events_${user.id}`) || '[]') || [];
+        const localEvents = readLS(`events_${user.id}`, []);
         localStorage.setItem(`events_${user.id}`, JSON.stringify([...localEvents, ...withIds]));
       } catch {
         /* almacenamiento corrupto: solo queda el estado en memoria */

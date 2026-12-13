@@ -177,14 +177,15 @@ Haz clic 5 veces seguidas en el texto "Hecho con amor para la mejor Darling ❤�
 
 ## Tecnologías
 
-- **React 18** – Biblioteca de interfaz de usuario
-- **Vite** – Build tool y dev server
+- **React 18.3** – Biblioteca de interfaz de usuario
+- **Vite 6** – Build tool y dev server (con Vitest 4 para tests)
 - **Tailwind CSS** – Framework de estilos
 - **Supabase** – Autenticación y base de datos
 - **Framer Motion** – Animaciones y transiciones
 - **Date-fns** – Manejo de fechas
 - **Canvas Confetti** – Efectos de confeti
 - **Spoonacular API** – Recetas y buscador de alimentos
+- **Open-Meteo API** – Clima actual en el Diario (sin API key)
 - **LibreTranslate** – Traducción de texto
 
 ## APIs Utilizadas

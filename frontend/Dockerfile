@@ -1,7 +1,7 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --legacy-peer-deps
+RUN npm ci
 COPY . .
 
 # Variables de Supabase: en Vite se "hornean" en tiempo de BUILD, no de ejecución.

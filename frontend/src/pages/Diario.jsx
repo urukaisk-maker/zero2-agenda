@@ -11,6 +11,7 @@ import HeartDrawCanvas from '../components/HeartDrawCanvas';
 import DiaryMediaManager from '../components/DiaryMediaManager';
 import TimeCapsule from '../components/TimeCapsule';
 import MemoryTree from '../components/MemoryTree';
+import { fetchCurrentWeather } from '../lib/weather';
 
 // Stickers de Miha en distintas poses
 const MIHA_STICKERS = [
@@ -65,6 +66,16 @@ export default function Diario() {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [entryContent, setEntryContent] = useState('');
+  // Clima real (Open-Meteo, Madrid) — si falla, se usa el mock de la fecha
+  const [liveWeather, setLiveWeather] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetchCurrentWeather().then((w) => {
+      if (alive && w) setLiveWeather(w);
+    });
+    return () => { alive = false; };
+  }, []);
   const [selectedMood, setSelectedMood] = useState(null);
   const [currentEntry, setCurrentEntry] = useState(null);
   const [entryMedia, setEntryMedia] = useState([]);
@@ -456,7 +467,20 @@ export default function Diario() {
             {formatCreativeDate(selectedDate)}
           </h2>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">{getWeatherEmoji(selectedDate)}</span>
+            <span
+              className="text-2xl"
+              title={liveWeather?.label || 'Clima según la fecha'}
+            >
+              {liveWeather ? liveWeather.emoji : getWeatherEmoji(selectedDate)}
+            </span>
+            {liveWeather && (
+              <span
+                className="text-xs font-semibold text-gray-400 tabular-nums"
+                title={`${liveWeather.label} · ${liveWeather.humidity != null ? `${liveWeather.humidity}% humedad` : ''}`}
+              >
+                {liveWeather.temp}°C
+              </span>
+            )}
             <MihaPet mood={miha.mood} showMessage={false} />
           </div>
         </div>
