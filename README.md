@@ -7,13 +7,22 @@
 **Espacio personal anime, agenda inteligente y estudio de peluquería profesional**  
 *Un regalo creado con todo el cariño para **Miha Casimiro Marín** 💖✂️*
 
+[![CI](https://github.com/urukaisk-maker/zero2-agenda/actions/workflows/ci.yml/badge.svg)](https://github.com/urukaisk-maker/zero2-agenda/actions/workflows/ci.yml)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-17_Tablas_RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-Ready_PWA-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/)
 
 </div>
+
+---
+
+## 📸 Vista previa
+
+![Vista previa de Agenda Miha: saludo, tarjetas de Peluquería/Caja/Música, tareas de hoy, clima real de Madrid, rachas, barra flotante con Radio Miha y el panel de control abierto](docs/preview.png)
+
+*Dashboard con clima real (Open-Meteo), tareas, rachas y el **panel de control** con la 📻 **Radio Miha** siempre lista — solo dale a ▶.*
 
 ---
 
