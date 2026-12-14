@@ -5,7 +5,15 @@ import { useFocusMode } from '../hooks/useFocusMode.jsx';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { createBackup, downloadJson, backupFilename } from '../lib/backup';
+import {
+  createBackup,
+  downloadJson,
+  backupFilename,
+  parseBackup,
+  restoreBackup,
+  BACKUP_TABLES,
+} from '../lib/backup';
+import { RADIO_STATIONS, stationById, cycleStation } from '../lib/radio';
 import IngredientMixer from './IngredientMixer';
 
 /* ────────────────────────────────────────────────────────────
@@ -94,16 +102,61 @@ export default function FloatingControlBar() {
     togglePlay,
     nextTrack,
     toggleFavorite,
+    playRadio,
+    radioStation,
   } = useMusic();
 
   const [showPanel, setShowPanel] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [backupState, setBackupState] = useState(''); // '' | 'working' | 'done' | 'error'
+  const [restoreState, setRestoreState] = useState(''); // '' | 'working' | 'done' | 'error'
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const restoreInputRef = useRef(null);
   const lastScrollY = useRef(0);
   const focusMode = useFocusMode();
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  // Restauración: importa un JSON de copia y lo inserta en las 17 tablas
+  const handleRestoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // permitir reseleccionar el mismo archivo
+    if (!file || !user) return;
+    try {
+      const backup = parseBackup(await file.text());
+      const total = BACKUP_TABLES.reduce(
+        (n, t) => n + (backup.tables?.[t]?.rows?.length || 0),
+        0
+      );
+      if (total === 0) {
+        setRestoreMsg('El backup no tiene registros');
+        setRestoreState('error');
+        setTimeout(() => setRestoreState(''), 3500);
+        return;
+      }
+      const ok = window.confirm(
+        `¿Restaurar ${total} registro(s) de "${file.name}"? Se añadirán a tus datos actuales.`
+      );
+      if (!ok) return;
+      setRestoreState('working');
+      const res = await restoreBackup({ supabase, backup, userId: user.id });
+      if (res.errors.length > 0) {
+        setRestoreMsg(`⚠ ${res.inserted} insertados · error en ${res.errors.length} tabla(s)`);
+        setRestoreState('error');
+      } else {
+        setRestoreMsg(`✓ ${res.inserted} registro(s) restaurados`);
+        setRestoreState('done');
+      }
+    } catch (err) {
+      setRestoreMsg(err.message || 'No se pudo restaurar');
+      setRestoreState('error');
+    }
+    setTimeout(() => {
+      setRestoreState('');
+      setRestoreMsg('');
+    }, 4500);
+  };
 
   // Copia de seguridad: descarga las 17 tablas del usuario como JSON
   const handleBackup = async () => {
@@ -153,6 +206,9 @@ export default function FloatingControlBar() {
 
   const activeTrack = currentTrack || tracks[0];
   const isFavorite = activeTrack && favorites.has(activeTrack.id);
+  const radioOn = isPlaying && currentTrack?.isRadio;
+  const displayTitle = activeTrack?.title || '📻 Radio Miha lista';
+  const displaySub = activeTrack?.artist || 'Música preparada — solo dale a ▶';
 
   const togglePanel = () => setShowPanel((v) => !v);
   const closePanel = () => setShowPanel(false);
@@ -240,10 +296,10 @@ export default function FloatingControlBar() {
 
           <div className="flex-1 min-w-0 text-left cursor-pointer" onClick={togglePanel} role="button" tabIndex={0}>
             <p className="text-xs font-semibold text-gray-100 truncate leading-tight">
-              {activeTrack?.title || 'Abrir Música'}
+              {displayTitle}
             </p>
             <p className="text-[10px] text-gray-500 truncate leading-tight">
-              {activeTrack?.artist || 'Sube tus canciones'}
+              {displaySub}
             </p>
           </div>
 
@@ -268,7 +324,7 @@ export default function FloatingControlBar() {
               ⏭
             </motion.button>
             <motion.button
-              onClick={() => activeTrack && toggleFavorite(activeTrack.id)}
+              onClick={() => activeTrack && !activeTrack.isRadio && toggleFavorite(activeTrack.id)}
               className={`w-9 h-9 rounded-full flex items-center justify-center text-sm transition-colors ${
                 isFavorite
                   ? 'bg-mint/15 text-mint'
@@ -313,10 +369,10 @@ export default function FloatingControlBar() {
 
             <div className="hidden lg:block w-28 min-w-0 cursor-pointer" onClick={togglePanel} title="Abrir biblioteca">
               <p className="text-xs font-semibold text-gray-100 truncate leading-tight">
-                {activeTrack?.title || 'Abrir Música'}
+                {displayTitle}
               </p>
               <p className="text-[10px] text-gray-500 truncate leading-tight">
-                {activeTrack?.artist || 'Sube tus canciones'}
+                {displaySub}
               </p>
             </div>
 
@@ -341,7 +397,7 @@ export default function FloatingControlBar() {
                 ⏭
               </motion.button>
               <motion.button
-                onClick={() => activeTrack && toggleFavorite(activeTrack.id)}
+                onClick={() => activeTrack && !activeTrack.isRadio && toggleFavorite(activeTrack.id)}
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${
                   isFavorite
                     ? 'bg-mint/15 text-mint'
@@ -414,7 +470,13 @@ export default function FloatingControlBar() {
             />
 
             <motion.div
-              className="relative pointer-events-auto w-full md:w-[420px] max-h-[82vh] md:max-h-[78vh] overflow-y-auto overscroll-contain rounded-t-3xl md:rounded-2xl bg-[#101016]/97 backdrop-blur-xl border border-white/10 shadow-[0_12px_48px_rgba(0,0,0,0.5)] md:mb-0"
+              className="relative pointer-events-auto w-full md:w-[420px] max-h-[82vh] md:max-h-[78vh] overflow-y-auto overscroll-contain rounded-t-3xl md:rounded-2xl backdrop-blur-xl border border-white/10 shadow-[0_12px_48px_rgba(0,0,0,0.5)] md:mb-0"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(16,16,22,0.93), rgba(16,16,22,0.97)), url('/panel-bg.jpg')",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
               initial={{ y: 60, opacity: 0, scale: 0.98 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: 60, opacity: 0, scale: 0.98 }}
@@ -428,48 +490,101 @@ export default function FloatingControlBar() {
               </div>
 
               {/* Cabecera */}
-              <div className="flex items-center justify-between px-5 pt-4 pb-3.5">
-                <div>
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
-                    Centro de control
-                  </h3>
-                  <p className="text-[11px] text-gray-600 mt-1">Acciones · volumen · biblioteca</p>
+              <div className="flex items-center justify-between px-5 pt-4 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/icon-192.png"
+                    alt=""
+                    className="w-8 h-8 rounded-lg border border-white/10"
+                  />
+                  <div>
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-300">
+                      Miha · Centro de control
+                    </h3>
+                    <p className="text-[11px] text-gray-600 mt-0.5">
+                      Radio · acciones · datos
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={handleBackup}
-                    disabled={backupState === 'working'}
-                    title="Descargar copia de seguridad de todos tus datos (JSON)"
-                    className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 ${
-                      backupState === 'error'
-                        ? 'bg-red-500/15 text-red-300'
-                        : 'bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white'
+                <button
+                  onClick={closePanel}
+                  className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 text-gray-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+                  aria-label="Cerrar panel"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* 📻 Radio siempre lista */}
+              <div className="mx-5 rounded-2xl border border-white/[0.08] bg-white/[0.03] overflow-hidden">
+                <div className="flex items-center gap-3 px-3.5 pt-3 pb-2.5">
+                  <motion.div
+                    className={`w-11 h-11 shrink-0 rounded-full bg-[#16161d] border border-white/10 flex items-center justify-center overflow-hidden ${
+                      radioOn ? 'animate-spin-slow' : ''
                     }`}
+                    style={{
+                      animationDuration: '12s',
+                      animationPlayState: radioOn ? 'running' : 'paused',
+                    }}
                   >
-                    {backupState === 'working'
-                      ? '⏳ Preparando…'
-                      : backupState === 'done'
-                        ? '✓ Copia descargada'
-                        : '💾 Copia'}
-                  </button>
-                  <button
-                    onClick={goToMusic}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-mint/10 text-mint font-semibold hover:bg-mint/20 transition-colors"
+                    <img src="/icon-192.png" alt="" className="w-full h-full object-cover" />
+                  </motion.div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-gray-100 truncate">
+                      📻 {stationById(radioStation).name}
+                    </p>
+                    <p className="text-[10px] text-gray-500 truncate">
+                      {radioOn
+                        ? 'Sonando en directo · generada al vuelo'
+                        : 'Lista — solo dale a ▶'}
+                    </p>
+                  </div>
+                  <motion.button
+                    onClick={() => (radioOn ? togglePlay() : playRadio(radioStation))}
+                    className="w-9 h-9 shrink-0 rounded-full bg-mint flex items-center justify-center text-[#0d0d12] font-bold text-sm"
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.9 }}
+                    aria-label={radioOn ? 'Pausar radio' : 'Reproducir radio'}
                   >
-                    + Subir canciones
-                  </button>
-                  <button
-                    onClick={closePanel}
-                    className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 text-gray-400 hover:text-white hover:bg-white/[0.08] transition-colors"
-                    aria-label="Cerrar panel"
+                    {radioOn ? '⏸' : '▶'}
+                  </motion.button>
+                  <motion.button
+                    onClick={() => playRadio(cycleStation(radioStation, 1))}
+                    className="w-9 h-9 shrink-0 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/[0.09] transition-colors"
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.9 }}
+                    title="Siguiente estación"
+                    aria-label="Siguiente estación"
                   >
-                    ✕
-                  </button>
+                    ⏭
+                  </motion.button>
+                </div>
+                <div className="flex gap-1.5 px-3.5 pb-3">
+                  {RADIO_STATIONS.map((station) => {
+                    const active = radioStation === station.id;
+                    return (
+                      <button
+                        key={station.id}
+                        onClick={() => playRadio(station.id)}
+                        title={station.desc}
+                        className={`flex-1 text-[10px] font-semibold py-1.5 rounded-full border transition-colors ${
+                          active && currentTrack?.isRadio
+                            ? 'bg-mint/15 border-mint/40 text-mint'
+                            : 'bg-white/[0.03] border-white/[0.07] text-gray-400 hover:text-white hover:border-white/20'
+                        }`}
+                      >
+                        {station.icon} {station.name.split(' ')[0]}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Rejilla de acciones rápidas */}
-              <div className="grid grid-cols-4 gap-2 px-5">
+              <div className="mt-4 px-5">
+                <SectionLabel>Acciones</SectionLabel>
+              </div>
+              <div className="grid grid-cols-4 gap-2 px-5 mt-2">
                 {quickActions.map((action) => (
                   <PanelAction key={action.key} {...action} />
                 ))}
@@ -496,7 +611,7 @@ export default function FloatingControlBar() {
               </div>
 
               {/* Biblioteca rápida */}
-              <div className="px-5 pt-4 pb-6">
+              <div className="px-5 pt-4 pb-4">
                 <div className="mb-2.5">
                   <SectionLabel
                     extra={
@@ -516,7 +631,8 @@ export default function FloatingControlBar() {
                     <span className="text-3xl block mb-2">🎧</span>
                     <p className="text-xs text-gray-300 font-medium">Tu biblioteca está vacía</p>
                     <p className="text-[11px] text-gray-600 mt-1 mb-3.5">
-                      Sube tus canciones y suénalas desde cualquier pantalla
+                      No pasa nada — la 📻 radio de arriba ya suena. Sube tus
+                      canciones cuando quieras llevar tu música
                     </p>
                     <button
                       onClick={goToMusic}
@@ -584,6 +700,66 @@ export default function FloatingControlBar() {
                     })}
                   </div>
                 )}
+              </div>
+
+              {/* Datos: copia, restauración y subida */}
+              <div className="px-5 pb-6">
+                <div className="pt-4 border-t border-white/[0.06]">
+                  <div className="mb-2.5">
+                    <SectionLabel>Datos</SectionLabel>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      onClick={handleBackup}
+                      disabled={backupState === 'working'}
+                      title="Descargar copia de seguridad de todos tus datos (JSON)"
+                      className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 ${
+                        backupState === 'error'
+                          ? 'bg-red-500/15 text-red-300'
+                          : 'bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white'
+                      }`}
+                    >
+                      {backupState === 'working'
+                        ? '⏳ Preparando…'
+                        : backupState === 'done'
+                          ? '✓ Copia descargada'
+                          : '💾 Copia'}
+                    </button>
+                    <button
+                      onClick={() => restoreInputRef.current?.click()}
+                      disabled={restoreState === 'working'}
+                      title={restoreMsg || 'Restaurar datos desde un JSON de copia'}
+                      className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 ${
+                        restoreState === 'error'
+                          ? 'bg-red-500/15 text-red-300'
+                          : restoreState === 'done'
+                            ? 'bg-mint/15 text-mint'
+                            : 'bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white'
+                      }`}
+                    >
+                      {restoreState === 'working'
+                        ? '⏳ Restaurando…'
+                        : restoreState === 'done'
+                          ? '✓ Restaurado'
+                          : restoreState === 'error'
+                            ? '⚠ Revisa'
+                            : '📂 Restaurar'}
+                    </button>
+                    <input
+                      ref={restoreInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={handleRestoreFile}
+                    />
+                    <button
+                      onClick={goToMusic}
+                      className="text-xs px-3 py-1.5 rounded-lg bg-mint/10 text-mint font-semibold hover:bg-mint/20 transition-colors"
+                    >
+                      ⬆ Subir canciones
+                    </button>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </div>

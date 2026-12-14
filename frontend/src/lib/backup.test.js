@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { BACKUP_TABLES, buildBackup, createBackup, backupFilename } from './backup';
+import {
+  BACKUP_TABLES,
+  buildBackup,
+  createBackup,
+  backupFilename,
+  parseBackup,
+  rowsToRestore,
+  restoreBackup,
+} from './backup';
 
 describe('BACKUP_TABLES', () => {
   it('contiene las 17 tablas del esquema', () => {
@@ -41,6 +49,96 @@ describe('createBackup', () => {
     });
     expect(backup.tables.sleep).toEqual({ ok: false, error: 'relation does not exist' });
     expect(backup.tables.events).toEqual({ ok: true, rows: [] });
+  });
+});
+
+describe('parseBackup (validación de archivos importados)', () => {
+  const valid = JSON.stringify(buildBackup({ userId: 'u', tables: {} }));
+
+  it('acepta un backup válido', () => {
+    expect(parseBackup(valid).userId).toBe('u');
+  });
+
+  it('rechaza JSON corrupto', () => {
+    expect(() => parseBackup('{no soy json')).toThrow('JSON válido');
+  });
+
+  it('rechaza archivos que no son de Agenda Miha', () => {
+    expect(() => parseBackup('{"app":"otra","schema":1,"tables":{}}')).toThrow('Agenda Miha');
+    expect(() => parseBackup('null')).toThrow('Agenda Miha');
+  });
+
+  it('rechaza versiones de schema desconocidas', () => {
+    expect(() => parseBackup('{"app":"agenda-miha","schema":99,"tables":{}}')).toThrow('99');
+  });
+
+  it('rechaza backups sin tablas', () => {
+    expect(() => parseBackup('{"app":"agenda-miha","schema":1}')).toThrow('tablas');
+  });
+});
+
+describe('rowsToRestore (anti mass-assignment)', () => {
+  it('descarta id y fuerza user_id al usuario actual', () => {
+    const rows = rowsToRestore(
+      { ok: true, rows: [{ id: 'uuid-ajeno', title: 'hola', user_id: 'atacante' }] },
+      'user-real'
+    );
+    expect(rows).toEqual([{ title: 'hola', user_id: 'user-real' }]);
+    expect(rows[0].id).toBeUndefined();
+  });
+
+  it('ignora tablas con error o vacías', () => {
+    expect(rowsToRestore({ ok: false, error: 'x' }, 'u')).toEqual([]);
+    expect(rowsToRestore({ ok: true, rows: [] }, 'u')).toEqual([]);
+    expect(rowsToRestore(undefined, 'u')).toEqual([]);
+  });
+});
+
+describe('restoreBackup', () => {
+  it('inserta solo las tablas con filas y resume el resultado', async () => {
+    const inserts = [];
+    const supabase = {
+      from: (table) => ({
+        insert: async (rows) => {
+          inserts.push({ table, rows });
+          return { error: null };
+        },
+      }),
+    };
+    const backup = buildBackup({
+      userId: 'u1',
+      tables: {
+        events: { ok: true, rows: [{ id: 'a', title: 'x' }] },
+        sleep: { ok: false, error: 'no existe' },
+        habits: { ok: true, rows: [] },
+      },
+    });
+
+    const res = await restoreBackup({ supabase, backup, userId: 'u1' });
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0].table).toBe('events');
+    expect(res.inserted).toBe(1);
+    expect(res.skipped).toBe(BACKUP_TABLES.length - 1);
+    expect(res.errors).toEqual([]);
+  });
+
+  it('un fallo de una tabla queda en errors sin frenar el resto', async () => {
+    const supabase = {
+      from: (table) => ({
+        insert: async () =>
+          table === 'events' ? { error: { message: 'RLS' } } : { error: null },
+      }),
+    };
+    const backup = buildBackup({
+      userId: 'u1',
+      tables: {
+        events: { ok: true, rows: [{ id: 'a' }] },
+        diary_entries: { ok: true, rows: [{ id: 'b' }] },
+      },
+    });
+    const res = await restoreBackup({ supabase, backup, userId: 'u1' });
+    expect(res.errors).toEqual(['events: RLS']);
+    expect(res.inserted).toBe(1);
   });
 });
 

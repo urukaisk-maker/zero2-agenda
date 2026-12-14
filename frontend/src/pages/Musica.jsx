@@ -351,7 +351,7 @@ export default function Musica() {
               </div>
 
               <div className="flex items-center gap-2">
-                {currentTrack && (
+                {currentTrack && !currentTrack.isRadio && (
                   <button
                     onClick={() => toggleFavorite(currentTrack.id)}
                     className={`px-3 py-2 rounded-xl border text-sm transition-all ${
