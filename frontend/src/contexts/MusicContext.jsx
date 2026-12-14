@@ -107,6 +107,9 @@ export function MusicProvider({ children }) {
   const [eqBands, setEqBands] = useState([0, 0, 0, 0, 0]);
   const [eqPreset, setEqPreset] = useState('Flat');
   const [audioError, setAudioError] = useState('');
+  // 📻 Radio procedural: siempre hay música lista aunque la biblioteca esté vacía
+  const [radioStation, setRadioStation] = useState('lofi');
+  const radioRef = useRef(null);
 
   const audioRef = useRef(null);
   const localAudioCtxRef = useRef(null);
@@ -169,12 +172,45 @@ export function MusicProvider({ children }) {
 
   // Guardar ID de la pista actual para recordar tras recargar
   useEffect(() => {
-    if (currentTrack?.id) {
+    if (currentTrack?.id && !currentTrack.isRadio) {
       try {
         localStorage.setItem('miha_current_track_id', currentTrack.id);
       } catch {}
     }
   }, [currentTrack?.id]);
+
+  // Motor de la radio (se crea perezoso en el primer play)
+  const getRadioEngine = useCallback(() => {
+    if (!radioRef.current) radioRef.current = new MihaRadio();
+    return radioRef.current;
+  }, []);
+
+  const playRadio = useCallback(
+    (stationId) => {
+      localElRef.current?.pause();
+      remoteElRef.current?.pause();
+      audioRef.current = null;
+      const station = stationById(stationId);
+      getRadioEngine().start(station.id, volume);
+      setRadioStation(station.id);
+      setCurrentTrack({
+        id: '__radio__',
+        title: `📻 Radio ${station.name}`,
+        artist: station.desc,
+        cover: '/icon-192.png',
+        source: 'radio',
+        isRadio: true,
+        isStream: true,
+        url: null,
+      });
+      setIsPlaying(true);
+      setAudioError('');
+    },
+    [getRadioEngine, volume]
+  );
+
+  // Liberar el motor al desmontar el provider
+  useEffect(() => () => radioRef.current?.dispose(), []);
 
   // Crear elemento <audio> único persistente para archivos locales (con EQ + Analyser) y remotos
   const localElRef = useRef(null);
@@ -270,6 +306,7 @@ export function MusicProvider({ children }) {
   useEffect(() => {
     if (localElRef.current) localElRef.current.volume = volume;
     if (remoteElRef.current) remoteElRef.current.volume = volume;
+    radioRef.current?.setVolume(volume);
   }, [volume]);
 
   // Aplicar ganancias de EQ en tiempo real
@@ -281,6 +318,7 @@ export function MusicProvider({ children }) {
 
   const playTrack = useCallback(async (track) => {
     if (!track?.url) return;
+    radioRef.current?.stop(); // una pista real manda sobre la radio
     setAudioError('');
     setCurrentTrack(track);
 
@@ -336,8 +374,24 @@ export function MusicProvider({ children }) {
   }, [ensureLocalAudioGraph, volume]);
 
   const togglePlay = useCallback(async () => {
+    // 📻 Radio: play/pause del motor procedural
+    if (currentTrack?.isRadio) {
+      if (isPlaying) {
+        radioRef.current?.stop();
+        setIsPlaying(false);
+      } else {
+        getRadioEngine().start(radioStation, volume);
+        setIsPlaying(true);
+      }
+      return;
+    }
+
     const target = currentTrack || allTracks[0];
-    if (!target) return;
+    if (!target) {
+      // Biblioteca vacía → la radio siempre está lista para sonar
+      playRadio('lofi');
+      return;
+    }
 
     const isLocal = Boolean(target.isLocalBlob || target.url.startsWith('blob:'));
     const el = isLocal ? localElRef.current : remoteElRef.current;
@@ -356,10 +410,14 @@ export function MusicProvider({ children }) {
     } else {
       el.pause();
     }
-  }, [allTracks, currentTrack, playTrack]);
+  }, [allTracks, currentTrack, isPlaying, radioStation, volume, playRadio, getRadioEngine, playTrack]);
 
   const nextTrack = useCallback(() => {
-    if (allTracks.length === 0) return;
+    // Radio activa o biblioteca vacía → cambiar de estación
+    if (currentTrack?.isRadio || allTracks.length === 0) {
+      playRadio(cycleStation(radioStation, 1));
+      return;
+    }
     if (shuffle && allTracks.length > 1) {
       let idx = Math.floor(Math.random() * allTracks.length);
       if (allTracks[idx]?.id === currentTrack?.id) {
@@ -371,14 +429,17 @@ export function MusicProvider({ children }) {
     const currentIdx = allTracks.findIndex((t) => t.id === currentTrack?.id);
     const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % allTracks.length : 0;
     playTrack(allTracks[nextIdx]);
-  }, [allTracks, currentTrack, playTrack, shuffle]);
+  }, [allTracks, currentTrack, playTrack, shuffle, radioStation, playRadio]);
 
   const prevTrack = useCallback(() => {
-    if (allTracks.length === 0) return;
+    if (currentTrack?.isRadio || allTracks.length === 0) {
+      playRadio(cycleStation(radioStation, -1));
+      return;
+    }
     const currentIdx = allTracks.findIndex((t) => t.id === currentTrack?.id);
     const prevIdx = currentIdx > 0 ? currentIdx - 1 : allTracks.length - 1;
     playTrack(allTracks[prevIdx]);
-  }, [allTracks, currentTrack, playTrack]);
+  }, [allTracks, currentTrack, playTrack, radioStation, playRadio]);
 
   // Manejo de fin de pista (repeat / auto-next)
   useEffect(() => {
@@ -550,6 +611,8 @@ export function MusicProvider({ children }) {
     togglePlay,
     nextTrack,
     prevTrack,
+    playRadio,
+    radioStation,
     seekTo,
     addLocalFiles,
     addExternalTrack,
