@@ -2,6 +2,8 @@
 
 <img src="frontend/public/assets/anime-sakura-sky.webp" alt="Agenda Miha · Mundo Anime" width="100%" />
 
+<img src="frontend/public/brand/logo-lockup.png" alt="Logo Agenda Miha" width="340" />
+
 # 🌸 Agenda Miha · Miha.es ✨
 
 **Espacio personal anime, agenda inteligente y estudio de peluquería profesional**  

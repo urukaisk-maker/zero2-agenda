@@ -42,48 +42,30 @@ export default function Logo({ size = 'md', showText = true }) {
           ease: 'easeInOut',
         }}
       >
-        {/* Fondo redondeado */}
-        <rect width="64" height="64" rx="12" fill="#0F0A1A" />
+        {/* Fondo mint con degradado */}
+        <defs>
+          <linearGradient id="logoMint" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8CF3C9" />
+            <stop offset="1" stopColor="#5CE8B0" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="14" fill="url(#logoMint)" />
 
-        {/* Cuernos rosados */}
-        <path
-          d="M18 12 C16 8 22 8 20 12 C18 16 14 16 16 20 C18 24 24 24 24 20 C24 16 20 16 20 12"
-          fill="#F472B6"
-          stroke="#F472B6"
-          strokeWidth="1"
-        />
-        <path
-          d="M40 12 C38 8 44 8 42 12 C40 16 36 16 38 20 C40 24 46 24 46 20 C46 16 42 16 42 12"
-          fill="#F472B6"
-          stroke="#F472B6"
-          strokeWidth="1"
-        />
+        {/* Cuernos rosados creciendo del M */}
+        <path d="M15 25 Q12 13 23 6 Q20 14 25 24 Z" fill="#F472B6" />
+        <path d="M49 25 Q52 13 41 6 Q44 14 39 24 Z" fill="#F472B6" />
 
-        {/* Libro agenda (abierto) */}
+        {/* Estrella central */}
         <path
-          d="M16 26 C14 26 12 28 12 30 C12 32 14 34 16 34 L20 34 C22 34 24 32 24 30 C24 28 22 26 20 26"
-          fill="#7FEFBD"
-          stroke="#7FEFBD"
-          strokeWidth="1"
-        />
-        <path
-          d="M40 26 C38 26 36 28 36 30 C36 32 38 34 40 34 L44 34 C46 34 48 32 48 30 C48 28 46 26 44 26"
-          fill="#7FEFBD"
-          stroke="#7FEFBD"
-          strokeWidth="1"
+          d="M32 6 L33.6 10.4 L38 12 L33.6 13.6 L32 18 L30.4 13.6 L26 12 L30.4 10.4 Z"
+          fill="#FFFFFF"
         />
 
-        {/* Páginas del libro */}
-        <rect x="20" y="28" width="20" height="12" rx="2" fill="#C084FC" opacity="0.7" />
-        <rect x="24" y="28" width="12" height="12" rx="2" fill="#C084FC" opacity="0.5" />
-
-        {/* Cuchara cruzada */}
-        <rect x="28" y="18" width="2" height="22" fill="#FFD700" rx="1" />
-        <rect x="22" y="38" width="16" height="2" fill="#FFD700" rx="1" />
-
-        {/* Brillo suave */}
-        <circle cx="20" cy="30" r="3" fill="#FFFFFF" opacity="0.3" />
-        <circle cx="40" cy="30" r="3" fill="#FFFFFF" opacity="0.3" />
+        {/* Letra M */}
+        <path
+          d="M14 50 L14 25 L24 25 L32 39 L40 25 L50 25 L50 50 L42 50 L42 36 L33 48 L31 48 L22 36 L22 50 Z"
+          fill="#0F0A1A"
+        />
       </motion.svg>
 
       {/* Texto del logo */}

@@ -4,7 +4,7 @@
 //   · Navegaciones: red primero, fallback al shell cacheado (SPA).
 //   · Assets same-origin: cache-first con revalidación en segundo plano.
 // Al actualizar esta política, subir CACHE para invalidar la anterior.
-const CACHE = 'agenda-miha-v2';
+const CACHE = 'agenda-miha-v3';
 
 const CORE = [
   '/',
