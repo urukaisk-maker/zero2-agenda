@@ -4,10 +4,12 @@ const STORAGE_KEYS = {
   model: 'miha_llm_model',
 };
 
+// La API key del LLM SOLO puede venir de lo que la usuaria pegue en Ajustes
+// (localStorage de este navegador). Nunca de import.meta.env: Vite hornea las
+// VITE_* en el JS público y cualquiera podría extraer la clave del bundle.
 export function getAIConfig() {
   const apiKey =
     (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEYS.apiKey)) ||
-    import.meta.env.VITE_LLM_API_KEY ||
     '';
   const baseUrl =
     (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEYS.baseUrl)) ||
@@ -40,6 +42,26 @@ export function saveAIConfig({ apiKey, baseUrl, model }) {
     else localStorage.removeItem(STORAGE_KEYS.model);
   }
   window.dispatchEvent(new CustomEvent('miha-ai-config-updated'));
+}
+
+// Consentimiento para el respaldo gratuito de Pollinations (tercero): la
+// conversación completa saldría de este navegador. Sin opt-in explícito
+// ('yes' guardado por la usuaria) no se llama nunca a ese endpoint.
+export const POLLINATIONS_OPTIN_KEY = 'miha_pollinations_optin';
+
+export function getPollinationsOptIn() {
+  if (typeof localStorage === 'undefined') return null;
+  const v = localStorage.getItem(POLLINATIONS_OPTIN_KEY);
+  return v === 'yes' || v === 'no' ? v : null;
+}
+
+export function setPollinationsOptIn(value) {
+  if (typeof localStorage === 'undefined') return;
+  if (value === 'yes' || value === 'no') {
+    localStorage.setItem(POLLINATIONS_OPTIN_KEY, value);
+  } else {
+    localStorage.removeItem(POLLINATIONS_OPTIN_KEY);
+  }
 }
 
 export function openMihaAIWithPrompt(prompt, autoSend = true) {
@@ -137,7 +159,13 @@ function generateLocalMihaResponse(prompt, section) {
   return `✨ **Aquí estoy para ayudarte, Miha**\n\nPuedo ayudarte ahora mismo sin necesidad de configurar nada con:\n• ✂️ **Colorimetría y fórmulas** (neutralizaciones, alturas, oxidantes y matices)\n• 🧴 **Productos e INCI** (qué hace cada ingrediente y cómo explicarlo)\n• 🪞 **Visagismo** (corte y color según rostro y textura)\n• 📱 **Textos para Instagram / miha.es** y organización de tus **Proyectos**\n• 🍳 **Menús rápidos**, **Agenda** y **Diario**\n\nCuéntame un poco más sobre lo que necesitas y te doy una respuesta detallada.`;
 }
 
-export async function sendMihaAIChat({ messages, section = 'dashboard' }) {
+export async function sendMihaAIChat({
+  messages,
+  section = 'dashboard',
+  // Por defecto NO se usa el respaldo gratuito de terceros: la UI debe pasar
+  // allowCloudFree=true solo tras el opt-in explícito de la usuaria.
+  allowCloudFree = false,
+}) {
   const { apiKey, baseUrl, model } = getAIConfig();
 
   const systemMessage = {
@@ -154,7 +182,7 @@ export async function sendMihaAIChat({ messages, section = 'dashboard' }) {
 
   const fullMessages = [systemMessage, ...messages];
 
-  // 1. Si hay clave configurada (en .env.local o navegador), probar servidor propio primero
+  // 1. Si hay clave propia guardada en este navegador, probar servidor propio primero
   if (apiKey) {
     try {
       const endpoint = baseUrl.endsWith('/chat/completions')
@@ -185,12 +213,13 @@ export async function sendMihaAIChat({ messages, section = 'dashboard' }) {
         }
       }
     } catch {
-      // Continuar automáticamente al respaldo gratuito sin clave
+      // Sin respuesta del servidor propio: seguir al respaldo opt-in o al integrado
     }
   }
 
   // 2. Respaldo gratuito en la nube sin API key (Pollinations OpenAI-compatible)
-  try {
+  //    Solo con opt-in explícito: envía TODO el historial a un tercero.
+  if (allowCloudFree) try {
     const res = await fetchWithTimeout(
       'https://text.pollinations.ai/openai',
       {

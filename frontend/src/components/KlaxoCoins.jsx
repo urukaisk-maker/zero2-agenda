@@ -4,6 +4,13 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { useMiha } from './MihaPet';
+import {
+  FINANCE_PIN_KEY,
+  getStoredPinHash,
+  hasPinConfigured,
+  savePinHash,
+  verifyPin as verifyVisualPin,
+} from '../lib/pinLock';
 
 // Categorías con iconos de Miha
 const CATEGORIES = [
@@ -25,8 +32,8 @@ const SPECIAL_BACKGROUNDS = [
   { id: 'zero-two-smile', name: 'Sonrisa de Zero Two', emoji: '😊', description: 'Un retrato de Zero Two sonriendo' },
 ];
 
-// PIN de seguridad adicional
-const FINANCE_PIN = '0407';
+// Bloqueo visual de finanzas: el PIN lo fija la usuaria en este navegador
+// (hash en localStorage, ver lib/pinLock.js). Sin PIN compartido en el código.
 
 export default function KlaxoCoins({ user, miha: propMiha }) {
   const internalMiha = useMiha();
@@ -100,9 +107,16 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
     }
   };
 
-  // Verificar PIN
+  // Verificar PIN visual. Primera vez: el PIN introducido se guarda (hash).
   const verifyPin = () => {
-    if (pinInput === FINANCE_PIN) {
+    if (pinInput.length < 4) {
+      miha.setConcerned('PIN incompleto... debe tener 4 dígitos');
+      setPinInput('');
+      return;
+    }
+    const storedHash = getStoredPinHash(FINANCE_PIN_KEY);
+    if (!storedHash) savePinHash(FINANCE_PIN_KEY, pinInput);
+    if (!storedHash || verifyVisualPin(pinInput, storedHash)) {
       setIsLocked(false);
       setShowLockModal(false);
       setPinInput('');
@@ -296,8 +310,13 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
           <h2 className="text-2xl font-bold text-center mb-6 text-mint">
             🔐 Klaxo-coins - Código de seguridad
           </h2>
-          <p className="text-center text-gray-300 mb-6">
-            Ingresa el PIN de 4 dígitos para acceder a tus finanzas
+          <p className="text-center text-gray-300 mb-2">
+            {hasPinConfigured(FINANCE_PIN_KEY)
+              ? 'Ingresa tu PIN visual de 4 dígitos para acceder a tus finanzas'
+              : 'Crea tu PIN visual de 4 dígitos para este navegador'}
+          </p>
+          <p className="text-center text-xs text-gray-500 mb-6">
+            Bloqueo visual: solo oculta esta pantalla; no protege los datos en la nube.
           </p>
           <input
             type="password"
@@ -337,7 +356,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
           <motion.button
             onClick={lockFinances}
             className="px-3 py-1 bg-[#1a1a2e] border border-lilac text-gray-300 rounded-lg hover:bg-[#2a1a3e] hover:text-mint transition-all card-hover"
-            title="Bloquear finanzas con PIN"
+            title="Bloquear finanzas con PIN visual (solo este navegador)"
           >
             🔐
           </motion.button>
@@ -615,9 +634,15 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
                             }}
                           />
                           <motion.button
-                            onClick={() => {
-                              const amount = prompt('¿Cuánto quieres ahorrar?');
-                              if (amount) addToGoal(goal.id, parseFloat(amount));
+                            onClick={(e) => {
+                              const input = e.currentTarget.parentElement?.querySelector('input');
+                              const amount = parseFloat(input?.value);
+                              if (amount > 0) {
+                                addToGoal(goal.id, amount);
+                                input.value = '';
+                              } else {
+                                input?.focus();
+                              }
                             }}
                             className="px-3 py-1 bg-mint text-[#0F0A1A] rounded-lg text-sm font-bold hover:shadow-[0_0-10px_rgba(127,239,189,0.5)] transition-all card-hover"
                             whileHover={{ scale: 1.05 }}

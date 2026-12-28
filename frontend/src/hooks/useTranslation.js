@@ -52,15 +52,21 @@ export function useTranslation() {
         // Crear notificación temporal
         const notification = document.createElement('div');
         notification.className = 'fixed top-20 right-4 z-50 bg-gradient-to-r from-[#00ff9d] to-[#8a2be2] text-white px-4 py-2 rounded-lg shadow-[0_0_15px_rgba(0,255,157,0.5)]';
-        notification.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span>🌐</span>
-            <div>
-              <div class="font-bold">Traducción completada</div>
-              <div class="text-sm">${translated.substring(0, 100)}...</div>
-            </div>
-          </div>
-        `;
+        // textContent: el texto traducido viene de un servicio de terceros.
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        const icon = document.createElement('span');
+        icon.textContent = '🌐';
+        const textWrap = document.createElement('div');
+        const heading = document.createElement('div');
+        heading.className = 'font-bold';
+        heading.textContent = 'Traducción completada';
+        const preview = document.createElement('div');
+        preview.className = 'text-sm';
+        preview.textContent = `${translated.substring(0, 100)}...`;
+        textWrap.append(heading, preview);
+        row.append(icon, textWrap);
+        notification.appendChild(row);
         document.body.appendChild(notification);
         
         setTimeout(() => {

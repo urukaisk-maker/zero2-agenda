@@ -7,11 +7,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
-import HeartDrawCanvas from '../components/HeartDrawCanvas';
 import DiaryMediaManager from '../components/DiaryMediaManager';
 import TimeCapsule from '../components/TimeCapsule';
 import MemoryTree from '../components/MemoryTree';
 import { fetchCurrentWeather } from '../lib/weather';
+import {
+  DIARY_PIN_KEY,
+  getStoredPinHash,
+  hasPinConfigured,
+  savePinHash,
+  verifyPin as verifyVisualPin,
+} from '../lib/pinLock';
 
 // Stickers de Miha en distintas poses
 const MIHA_STICKERS = [
@@ -49,8 +55,9 @@ const getWeatherEmoji = (date) => {
   return weatherMap[day % weatherMap.length] || '☀️';
 };
 
-// PIN de seguridad
-const SECURITY_PIN = '0407';
+// Bloqueo visual: el PIN lo fija la usuaria en este navegador (hash en
+// localStorage, ver lib/pinLock.js). No hay ningún PIN compartido en el código
+// y no protege los datos en la nube — solo oculta esta pantalla.
 
 // Formato creativo de fecha
 const formatCreativeDate = (date) => {
@@ -81,7 +88,6 @@ export default function Diario() {
   const [entryMedia, setEntryMedia] = useState([]);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
-  const [showHeartDraw, setShowHeartDraw] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [isLocked, setIsLocked] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -222,9 +228,17 @@ export default function Diario() {
   const nextMonth = () => setSelectedDate(addMonths(selectedDate, 1));
   const prevMonth = () => setSelectedDate(subMonths(selectedDate, 1));
 
-  // Verificar PIN con animación de apertura
+  // Verificar PIN visual con animación de apertura.
+  // Primera vez (sin PIN configurado): el PIN introducido se guarda (hash).
   const verifyPin = () => {
-    if (pinInput === SECURITY_PIN) {
+    if (pinInput.length < 4) {
+      miha.setConcerned('PIN incompleto... debe tener 4 dígitos');
+      setPinInput('');
+      return;
+    }
+    const storedHash = getStoredPinHash(DIARY_PIN_KEY);
+    if (!storedHash) savePinHash(DIARY_PIN_KEY, pinInput);
+    if (!storedHash || verifyVisualPin(pinInput, storedHash)) {
       setIsUnlocking(true);
       setTimeout(() => {
         setIsLocked(false);
@@ -236,12 +250,12 @@ export default function Diario() {
       }, 800);
     } else {
       miha.setConcerned('PIN incorrecto... Intenta de nuevo');
-      showNotification('❌ PIN incorrecto', 'El código Strelizia es incorrecto.');
+      showNotification('❌ PIN incorrecto', 'Tu PIN visual es incorrecto.');
       setPinInput('');
     }
   };
 
-  // Bloquear diario
+  // Bloquear diario (visual)
   const lockDiary = () => {
     setIsLocked(true);
     setShowPinModal(true);
@@ -252,10 +266,14 @@ export default function Diario() {
   const showNotification = (title, message) => {
     const notification = document.createElement('div');
     notification.className = 'fixed top-20 right-4 z-50 bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] px-4 py-2 rounded-lg shadow-[0_0_15px_rgba(244,114,182,0.5)]';
-    notification.innerHTML = `
-      <div class="font-bold">${title}</div>
-      <div class="text-sm">${message}</div>
-    `;
+    // textContent (nunca HTML sin sanitizar): title/message pueden contener texto de terceros.
+    const titleEl = document.createElement('div');
+    titleEl.className = 'font-bold';
+    titleEl.textContent = title;
+    const messageEl = document.createElement('div');
+    messageEl.className = 'text-sm';
+    messageEl.textContent = message;
+    notification.append(titleEl, messageEl);
     document.body.appendChild(notification);
     setTimeout(() => {
       if (notification.parentNode) {
@@ -348,8 +366,13 @@ export default function Diario() {
               <h2 className="text-2xl font-bold text-center mb-6 text-rosa">
                 🔒 Código Strelizia
               </h2>
-              <p className="text-center text-gray-300 mb-6">
-                Ingresa el PIN de 4 dígitos para acceder al diario
+              <p className="text-center text-gray-300 mb-2">
+                {hasPinConfigured(DIARY_PIN_KEY)
+                  ? 'Ingresa tu PIN de 4 dígitos para acceder al diario'
+                  : 'Crea tu PIN visual de 4 dígitos para este navegador'}
+              </p>
+              <p className="text-center text-xs text-gray-500 mb-6">
+                Bloqueo visual: solo oculta esta pantalla; no cifra los datos en la nube.
               </p>
               <input
                 type="password"
@@ -366,61 +389,9 @@ export default function Diario() {
                 Desbloquear
               </button>
 
-              {/* Opción de dibujar corazón para diario secreto */}
-              <div className="mt-6 text-center">
-                <button
-                  onClick={() => setShowHeartDraw(true)}
-                  className="text-sm text-lilac hover:text-rosa transition-colors card-hover"
-                  title="Dibuja un corazón para acceder al diario secreto"
-                >
-                  💖 ¿No recuerdas el PIN? Dibuja un corazón
-                </button>
-              </div>
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Modal de dibujo de corazón para diario secreto */}
-        {showHeartDraw && (
-          <motion.div
-            className="fixed inset-0 bg-black/80 flex items-center justify-center z-[9999]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="bg-gradient-to-br from-[#1a1a2e] to-[#2a1a3e] border-2 border-rosa rounded-3xl p-8 max-w-md w-full mx-4"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: 'spring', damping: 15 }}
-            >
-              <h3 className="text-xl font-bold text-rosa text-center mb-4">
-                💖 Diario Secreto
-              </h3>
-              <p className="text-center text-gray-300 text-sm mb-4">
-                Dibuja un corazón para acceder al diario secreto de Miha
-              </p>
-
-              <HeartDrawCanvas
-                onHeartDrawn={() => {
-                  setShowHeartDraw(false);
-                  setIsLocked(false);
-                  setShowPinModal(false);
-                  localStorage.setItem('diaryLocked', 'false');
-                  miha.setHappy('¡Bienvenida, Darling! El diario secreto está desbloqueado 🌸');
-                }}
-              />
-
-              <button
-                onClick={() => setShowHeartDraw(false)}
-                className="mt-4 w-full px-4 py-2 bg-[#1a1a2e] border border-lilac text-gray-300 rounded-lg hover:bg-[#2a1a3e] transition-all"
-              >
-                Cancelar
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
 
         {/* Animación de apertura */}
         {isUnlocking && (
@@ -497,7 +468,7 @@ export default function Diario() {
           <button
             onClick={lockDiary}
             className="px-3 py-1 bg-[#1a1a2e] border border-lilac rounded-lg text-sm text-gray-300 hover:bg-[#2a1a3e] hover:text-rosa transition-all card-hover"
-            title="Bloquear diario con PIN"
+            title="Bloquear diario con PIN visual (solo este navegador)"
           >
             🔒 Bloquear
           </button>
@@ -702,7 +673,7 @@ export default function Diario() {
                 whileTap={{ scale: 0.95 }}
               >
                 <span>🔒</span>
-                Bloquear diario
+                Bloquear diario (visual)
               </motion.button>
             </div>
           </motion.div>

@@ -46,7 +46,7 @@ export function SpaceParticles() {
     const particleCount = 150;
 
     // Limpiar partículas existentes
-    container.innerHTML = '';
+    container.replaceChildren();
 
     const colors = [
       { class: 'pink', color: 'rgba(244, 114, 182, 0.5)' },
@@ -85,7 +85,7 @@ export function SpaceParticles() {
 
     return () => {
       if (container) {
-        container.innerHTML = '';
+        container.replaceChildren();
       }
     };
   }, [theme]);

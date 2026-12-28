@@ -71,6 +71,11 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
   const [model, setModel] = useState(initialConfig.model);
   const [hasCustomKey, setHasCustomKey] = useState(Boolean(initialConfig.apiKey));
   const [testStatus, setTestStatus] = useState('');
+  // Consentimiento del respaldo gratuito de terceros (Pollinations):
+  // null = aún sin decidir (se preguntará la primera vez), 'yes' | 'no'.
+  const [cloudOptIn, setCloudOptIn] = useState(() => getPollinationsOptIn());
+  const [showCloudConsent, setShowCloudConsent] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState(null);
 
   const messagesEndRef = useRef(null);
 
@@ -108,6 +113,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
       const { content, modelUsed } = await sendMihaAIChat({
         messages: apiMessages,
         section,
+        allowCloudFree: opts.allowCloudFree ?? cloudOptIn === 'yes',
       });
       setMessages((prev) => [
         ...prev,
@@ -116,6 +122,16 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const resolveCloudConsent = (accept) => {
+    const value = accept ? 'yes' : 'no';
+    setPollinationsOptIn(value);
+    setCloudOptIn(value);
+    setShowCloudConsent(false);
+    const pending = pendingPrompt;
+    setPendingPrompt(null);
+    if (pending) runPrompt(pending, { allowCloudFree: accept });
   };
 
   useEffect(() => {
@@ -225,7 +241,9 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
               <span className="text-[10px] text-gray-400">Sin clave usa modo gratis</span>
             </div>
             <div>
-              <label className="block text-gray-300 mb-1">API Key opcional (`freellmapi-...`)</label>
+              <label className="block text-gray-300 mb-1">
+                API Key opcional (`freellmapi-...`) — se guarda solo en este navegador
+              </label>
               <input
                 type="password"
                 value={apiKey}
@@ -359,6 +377,44 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
             Enviar
           </button>
         </form>
+
+        {/* Consentimiento del respaldo gratuito (primera vez, sin clave propia) */}
+        {showCloudConsent && (
+          <div
+            className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cloud-consent-title"
+          >
+            <div className="max-w-sm w-full rounded-2xl bg-[#1a1a2e] border border-lilac/40 p-5 text-sm text-gray-200 space-y-3">
+              <h3 id="cloud-consent-title" className="font-bold text-white">
+                Respaldo gratuito de terceros
+              </h3>
+              <p>
+                Sin clave propia, Miha IA puede usar un respaldo gratuito que envía la
+                conversación completa a <strong>text.pollinations.ai</strong> (un tercero).
+                Si prefieres, usa solo el motor integrado en este navegador: funciona
+                siempre, sin enviar nada fuera.
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => resolveCloudConsent(true)}
+                  className="flex-1 py-2 rounded-lg bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold"
+                >
+                  Sí, usar respaldo gratuito
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resolveCloudConsent(false)}
+                  className="flex-1 py-2 rounded-lg bg-[#0F0A1A] border border-lilac/40 text-gray-200 font-semibold"
+                >
+                  No, solo integrado
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
