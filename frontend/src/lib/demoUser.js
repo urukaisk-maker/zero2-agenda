@@ -83,7 +83,9 @@ export function clearDemoLocalData(storage) {
   }
   for (const key of storageKeys(s)) {
     const isSessionKey = key === 'mockUser' || key === 'mockSession' || key === MOCK_USER_ID_KEY;
-    const isUserDataKey = currentId && key.endsWith(`_${currentId}`);
+    // Datos del usuario demo: claves events_<id>, diary_<id>… y la bandera
+    // de seed `miha:seeded:<id>` (ver hooks/useSeedData.js).
+    const isUserDataKey = currentId && (key.endsWith(`_${currentId}`) || key.includes(currentId));
     if (isSessionKey || isUserDataKey) {
       try {
         s.removeItem(key);

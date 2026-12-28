@@ -42,6 +42,38 @@ const SAMPLE_EVENTS = [
 // Receta mock para el día actual
 const MOCK_RECIPE_ID = 716429; // ID de Spoonacular (Tortilla de patatas)
 
+// Bandera persistente por usuario: una vez sembrado (o si ya tenía datos),
+// nunca se vuelve a sembrar, aunque la usuaria borre después todos sus
+// eventos. Antes la única señal era events==0, así que borrar la agenda
+// resucitaba los datos de ejemplo en el siguiente login.
+export function seedFlagKey(userId) {
+  return `miha:seeded:${userId}`;
+}
+
+function hasSeedFlag(userId) {
+  try {
+    return localStorage.getItem(seedFlagKey(userId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markSeeded(userId) {
+  try {
+    localStorage.setItem(seedFlagKey(userId), '1');
+  } catch {
+    /* almacenamiento no disponible: se reintentará en el próximo login */
+  }
+}
+
+export function clearSeedFlag(userId) {
+  try {
+    localStorage.removeItem(seedFlagKey(userId));
+  } catch {
+    /* ignorar */
+  }
+}
+
 /**
  * Hook que ejecuta el seeding automático después del primer login.
  * Verifica si el usuario tiene datos; si no, inserta datos de ejemplo.
@@ -68,6 +100,14 @@ export function useSeedData(user) {
     if (attemptedRef.current === user.id) return;
     if (activeSeedUsers.has(user.id)) return;
 
+    // Bandera persistente: si ya se sembró en este navegador, no hacer
+    // nada (ni consultar Supabase), aunque ahora events==0.
+    if (hasSeedFlag(user.id)) {
+      attemptedRef.current = user.id;
+      setHasSeeded(true);
+      return;
+    }
+
     if (!supabase) {
       attemptedRef.current = user.id;
       setHasSeeded(true);
@@ -88,8 +128,10 @@ export function useSeedData(user) {
 
       if (eventError) throw eventError;
 
-      // Si ya tiene eventos, no seedear
+      // Si ya tiene eventos, no seedear (y marcar la bandera para no
+      // volver a consultar ni resembrar si luego borra todo)
       if (eventCount > 0) {
+        markSeeded(user.id);
         setHasSeeded(true);
         setIsSeeding(false);
         return;
@@ -197,6 +239,7 @@ export function useSeedData(user) {
 
       if (missionsError) throw missionsError;
 
+      markSeeded(user.id);
       setHasSeeded(true);
       console.log('[useSeedData] Seeding completado para el usuario:', user.id);
     } catch (err) {

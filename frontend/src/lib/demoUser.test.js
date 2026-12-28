@@ -42,6 +42,7 @@ describe('demoUser (identidad demo persistente)', () => {
       mockSession: '{}',
       'events_mock-user-1': '[]',
       'diary_mock-user-1': '[]',
+      'miha:seeded:mock-user-1': '1',
       theme: 'agenda-miha',
       'events_de-otro-usuario': '[]',
     });
@@ -50,6 +51,7 @@ describe('demoUser (identidad demo persistente)', () => {
     expect(s.getItem('mockUser')).toBeNull();
     expect(s.getItem('events_mock-user-1')).toBeNull();
     expect(s.getItem('diary_mock-user-1')).toBeNull();
+    expect(s.getItem('miha:seeded:mock-user-1')).toBeNull();
     expect(s.getItem('theme')).toBe('agenda-miha');
     expect(s.getItem('events_de-otro-usuario')).toBe('[]');
     // Y el siguiente login estrena id nuevo
