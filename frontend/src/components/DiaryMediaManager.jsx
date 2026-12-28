@@ -32,6 +32,7 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
   const [recordingBlob, setRecordingBlob] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [recordError, setRecordError] = useState('');
   const fileInputRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const recordingTimerRef = useRef(null);
@@ -82,6 +83,7 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
 
   // Iniciar grabación de voz
   const startRecording = async () => {
+    setRecordError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
@@ -118,7 +120,7 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
       }, 60000);
     } catch (error) {
       logger.error('Error al acceder al micrófono:', error);
-      alert('No se pudo acceder al micrófono. Asegúrate de permitir el acceso.');
+      setRecordError('No se pudo acceder al micrófono. Asegúrate de permitir el acceso.');
     }
   };
 
@@ -243,6 +245,15 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
           {isRecording ? `Grabando ${formatTime(recordingTime)}` : 'Grabar voz'}
         </motion.button>
       </div>
+
+      {recordError && (
+        <p
+          role="alert"
+          className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-400/40 text-red-200 text-sm"
+        >
+          {recordError}
+        </p>
+      )}
 
       {/* Grabación en curso - previsualización */}
       {isRecording && (

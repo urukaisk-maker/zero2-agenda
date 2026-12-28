@@ -113,6 +113,8 @@ export default function FloatingControlBar() {
   const [backupState, setBackupState] = useState(''); // '' | 'working' | 'done' | 'error'
   const [restoreState, setRestoreState] = useState(''); // '' | 'working' | 'done' | 'error'
   const [restoreMsg, setRestoreMsg] = useState('');
+  // Backup parseado a la espera de confirmación inline (sin window.confirm)
+  const [pendingRestore, setPendingRestore] = useState(null); // { backup, fileName, total }
   const restoreInputRef = useRef(null);
   const lastScrollY = useRef(0);
   const focusMode = useFocusMode();
@@ -136,12 +138,26 @@ export default function FloatingControlBar() {
         setTimeout(() => setRestoreState(''), 3500);
         return;
       }
-      const ok = window.confirm(
-        `¿Restaurar ${total} registro(s) de "${file.name}"? Se añadirán a tus datos actuales.`
-      );
-      if (!ok) return;
-      setRestoreState('working');
-      const res = await restoreBackup({ supabase, backup, userId: user.id });
+      // Confirmación inline (sin diálogos nativos): se guarda el backup ya
+      // parseado y la usuaria confirma en el panel inferior.
+      setPendingRestore({ backup, fileName: file.name, total });
+    } catch (err) {
+      setRestoreMsg(err.message || 'No se pudo restaurar');
+      setRestoreState('error');
+      setTimeout(() => {
+        setRestoreState('');
+        setRestoreMsg('');
+      }, 4500);
+    }
+  };
+
+  const confirmRestore = async () => {
+    const pending = pendingRestore;
+    if (!pending || !user) return;
+    setPendingRestore(null);
+    setRestoreState('working');
+    try {
+      const res = await restoreBackup({ supabase, backup: pending.backup, userId: user.id });
       const notas = [];
       if (res.duplicates > 0) notas.push(`${res.duplicates} duplicado(s) ya presente(s), omitidos`);
       if (res.failed > 0) notas.push(`${res.failed} fila(s) con error`);
@@ -768,6 +784,32 @@ export default function FloatingControlBar() {
                       ⬆ Subir canciones
                     </button>
                   </div>
+                  {pendingRestore && (
+                    <div
+                      className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/40"
+                      role="alertdialog"
+                      aria-label="Confirmar restauración"
+                    >
+                      <p className="text-xs text-amber-100 mb-2.5">
+                        ¿Restaurar {pendingRestore.total} registro(s) de «{pendingRestore.fileName}»?
+                        Se añadirán a tus datos actuales.
+                      </p>
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={confirmRestore}
+                          className="text-xs px-3 py-1.5 rounded-lg bg-gradient-to-r from-mint to-rosa text-[#0F0A1A] font-bold"
+                        >
+                          Sí, restaurar
+                        </button>
+                        <button
+                          onClick={() => setPendingRestore(null)}
+                          className="text-xs px-3 py-1.5 rounded-lg bg-white/[0.06] text-gray-300 hover:bg-white/[0.1] hover:text-white font-semibold"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
