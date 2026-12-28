@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { supabaseConfigIssue } from '../lib/supabase';
 
 // Aviso persistente cuando Supabase no está configurado:
 // - modo demo (dev o VITE_DEMO_MODE): datos solo en este navegador
@@ -29,6 +30,12 @@ export default function ConfigBanner() {
           <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>{' '}
           y recompila la app para poder iniciar sesión.
         </>
+      )}
+      {supabaseConfigIssue && (
+        <span className="block mt-1 opacity-90">
+          Detalle: {supabaseConfigIssue} Tras corregirlo, reinicia el servidor
+          de desarrollo (Ctrl+C y <code>npm run dev</code>).
+        </span>
       )}
     </div>
   );

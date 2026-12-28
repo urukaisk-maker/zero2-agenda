@@ -1,17 +1,22 @@
 import { createClient } from '@supabase/supabase-js';
 import { readLS } from './safeStorage';
+import { evaluateSupabaseConfig } from './supabaseConfig';
 
 // Configuración de Supabase
-// Si no tienes Supabase configurado, la app usará datos mock/localStorage
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// Si no tienes Supabase configurado, la app usará datos mock/localStorage.
+// La evaluación normaliza comillas/espacios/barra final al pegar los valores
+// en .env.local y exige URL y clave no-placeholder (ver supabaseConfig.js).
+const { url: supabaseUrl, anonKey: supabaseAnonKey, hasValidConfig, issue: supabaseConfigIssue } =
+  evaluateSupabaseConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
-// Solo crear cliente si tenemos configuración válida
-const hasValidConfig = supabaseUrl && 
-  supabaseUrl !== 'https://your-project.supabase.co' && 
-  supabaseUrl !== 'https://tu-proyecto.supabase.co' &&
-  supabaseUrl.startsWith('https://') &&
-  supabaseUrl.includes('.supabase.co');
+export { supabaseConfigIssue };
+
+if (!hasValidConfig && import.meta.env.DEV) {
+  console.warn(
+    `[Agenda Miha] Supabase no configurado: ${supabaseConfigIssue} ` +
+      'Tras editar frontend/.env.local hay que reiniciar Vite (Ctrl+C y npm run dev).'
+  );
+}
 
 export const supabase = hasValidConfig 
   ? createClient(supabaseUrl, supabaseAnonKey)
