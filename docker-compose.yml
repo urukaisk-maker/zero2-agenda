@@ -1,26 +1,4 @@
 services:
-  backend:
-    build: ./backend
-    container_name: zero2-backend
-    restart: unless-stopped
-    ports:
-      - "3001:3001"
-    volumes:
-      - ./backend/data:/app/data
-    environment:
-      - NODE_ENV=production
-      - PORT=3001
-      # Requerido: sin él el backend no arranca en producción (ver .env.example).
-      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET no definido — copia .env.example a .env y genera una clave con `openssl rand -hex 32`}
-    networks:
-      - zero2-net
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3001/api/categories"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
   frontend:
     build:
       context: ./frontend
@@ -28,8 +6,6 @@ services:
         # En Vite las variables se fijan al compilar, por eso van como build args.
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
-        # Vacío = peticiones relativas (/api) resueltas por nginx -> backend
-        VITE_API_URL: ${VITE_API_URL:-}
         # true = modo demo en producción (datos solo en localStorage)
         VITE_DEMO_MODE: ${VITE_DEMO_MODE:-}
     container_name: zero2-frontend
@@ -38,8 +14,6 @@ services:
       - "${HTTP_PORT:-80}:80"
     networks:
       - zero2-net
-    depends_on:
-      - backend
 
 networks:
   zero2-net:

@@ -29,7 +29,7 @@ info "Comprobando despliegue en $base"
 
 # --- 1. Contenedores ---
 running=$($DOCKER compose ps --services --filter status=running 2>/dev/null | sort | tr '\n' ' ')
-for svc in backend frontend; do
+for svc in frontend; do
   case " $running " in
     *" $svc "*) ok "Contenedor '$svc' en marcha" ;;
     *) bad "Contenedor '$svc' no está corriendo" ;;
@@ -40,9 +40,6 @@ done
 code=$(curl -s -o /dev/null -w '%{http_code}' "$base/" || true)
 [ "$code" = "200" ] && ok "Web responde 200" || bad "Web devuelve $code"
 
-# --- 3. Proxy de API ---
-api=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/categories" || true)
-[ "$api" = "200" ] && ok "Proxy /api → backend (200)" || bad "Proxy /api devuelve $api"
 
 # --- 4. Supabase dentro del bundle (en el JS, no en el HTML) ---
 sb_url=$(grep -s '^VITE_SUPABASE_URL=' .env | cut -d= -f2- || true)

@@ -94,9 +94,6 @@ if [ "$code" = "200" ]; then
 else
   warn "La web aún no responde en http://localhost:${port} (revisa: $DOCKER compose logs)"
 fi
-api=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${port}/api/categories" || true)
-[ "$api" = "200" ] && ok "Proxy de API funcionando (/api → backend)" \
-  || warn "La API devolvió $api (mira: $DOCKER compose logs backend)"
 
 # Comprueba que el bundle servido lleva las credenciales de Supabase.
 # (Vite las hornea en build: si faltaban, la app arranca sin nube.)
