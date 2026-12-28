@@ -141,11 +141,19 @@ export default function FloatingControlBar() {
       if (!ok) return;
       setRestoreState('working');
       const res = await restoreBackup({ supabase, backup, userId: user.id });
+      const notas = [];
+      if (res.duplicates > 0) notas.push(`${res.duplicates} duplicado(s) ya presente(s), omitidos`);
+      if (res.failed > 0) notas.push(`${res.failed} fila(s) con error`);
       if (res.errors.length > 0) {
-        setRestoreMsg(`⚠ ${res.inserted} insertados · error en ${res.errors.length} tabla(s)`);
+        setRestoreMsg(
+          `⚠ ${res.inserted} insertados · error en ${res.errors.length} tabla(s)` +
+            (notas.length ? ` · ${notas.join(' · ')}` : '')
+        );
         setRestoreState('error');
       } else {
-        setRestoreMsg(`✓ ${res.inserted} registro(s) restaurados`);
+        setRestoreMsg(
+          `✓ ${res.inserted} registro(s) restaurados` + (notas.length ? ` · ${notas.join(' · ')}` : '')
+        );
         setRestoreState('done');
       }
     } catch (err) {
