@@ -365,7 +365,7 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text.replace(/[«»✨🌸✂️💖🤖🎧🌙✈️🌟]/g, ''));
+      const utter = new SpeechSynthesisUtterance(text.replace(/[\uFE0F«»✨🌸✂💖🤖🎧🌙✈🌟]/gu, ''));
       utter.lang = 'es-ES';
       utter.pitch = 1.18;
       utter.rate = 1.02;

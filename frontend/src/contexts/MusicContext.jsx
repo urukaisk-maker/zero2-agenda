@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { MihaRadio, stationById, cycleStation } from '../lib/radio';
 
 const MusicContext = createContext();
 
@@ -152,13 +153,13 @@ export function MusicProvider({ children }) {
   useEffect(() => {
     try {
       localStorage.setItem('miha_saved_tracks', JSON.stringify(savedTracks));
-    } catch {}
+    } catch { /* almacenamiento no disponible: se ignora */ }
   }, [savedTracks]);
 
   useEffect(() => {
     try {
       localStorage.setItem('miha_music_favorites', JSON.stringify([...favorites]));
-    } catch {}
+    } catch { /* almacenamiento no disponible: se ignora */ }
   }, [favorites]);
 
   // Inicializar pista guardada o primera pista disponible
@@ -175,7 +176,7 @@ export function MusicProvider({ children }) {
     if (currentTrack?.id && !currentTrack.isRadio) {
       try {
         localStorage.setItem('miha_current_track_id', currentTrack.id);
-      } catch {}
+      } catch { /* almacenamiento no disponible: se ignora */ }
     }
   }, [currentTrack?.id]);
 

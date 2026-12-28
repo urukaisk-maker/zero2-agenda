@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getAIConfig, saveAIConfig, sendMihaAIChat } from '../lib/aiClient';
+import {
+  getAIConfig,
+  saveAIConfig,
+  sendMihaAIChat,
+  getPollinationsOptIn,
+  setPollinationsOptIn,
+} from '../lib/aiClient';
 
 const QUICK_PROMPTS_BY_SECTION = {
   peluqueria: [
@@ -95,9 +101,18 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
     return () => window.removeEventListener('miha-ai-config-updated', syncConfig);
   }, []);
 
-  const runPrompt = async (promptText) => {
+  const runPrompt = async (promptText, opts = {}) => {
     const clean = promptText.trim();
     if (!clean || loading) return;
+
+    // Sin clave propia y sin decisión sobre el respaldo gratuito, se pide
+    // consentimiento la primera vez ANTES de enviar nada a un tercero.
+    const cfg = getAIConfig();
+    if (!cfg.apiKey && cloudOptIn === null && opts.allowCloudFree === undefined) {
+      setPendingPrompt(clean);
+      setShowCloudConsent(true);
+      return;
+    }
 
     const nextHistory = [...messages, { role: 'user', content: clean }];
     setMessages(nextHistory);
@@ -165,6 +180,7 @@ export default function MihaAIChat({ isOpen, onClose, onOpen }) {
     const { content, modelUsed } = await sendMihaAIChat({
       messages: [{ role: 'user', content: 'Responde solo: "Lista para ayudar a Miha ✨"' }],
       section,
+      allowCloudFree: cloudOptIn === 'yes',
     });
     setTestStatus(`OK (${modelUsed}): ${content.slice(0, 60)}`);
   };

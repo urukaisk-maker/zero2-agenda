@@ -116,7 +116,7 @@ export default function Proyectos() {
   const persistLocal = (updated) => {
     try {
       localStorage.setItem(localKey, JSON.stringify(updated));
-    } catch {}
+    } catch { /* almacenamiento no disponible: se ignora */ }
   };
 
   const createProject = async (e) => {
