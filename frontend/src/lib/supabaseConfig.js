@@ -27,13 +27,19 @@ function cleanEnvValue(value) {
 
 export function evaluateSupabaseConfig(rawUrl, rawKey) {
   const url = cleanEnvValue(rawUrl).replace(/\/+$/, '');
-  const anonKey = cleanEnvValue(rawKey);
+  // Una clave no contiene espacios: se toma el primer token (tolera un
+  // comentario `# …` pegado en la misma línea del .env.local).
+  const anonKey = cleanEnvValue(rawKey).split(/\s+/)[0] ?? '';
 
   const urlLooksValid =
     /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && !PLACEHOLDER_URLS.has(url);
 
+  // Placeholders disfrazados ("tu_supabase_anon_key_…" con sufijo) tampoco valen:
+  // si no, con la URL corregida el banner desaparecería pero todo daría 401.
   const keyLooksValid =
-    anonKey.length >= 20 && !PLACEHOLDER_KEYS.has(anonKey);
+    anonKey.length >= 20 &&
+    !PLACEHOLDER_KEYS.has(anonKey) &&
+    !/^(tu_|your[-_])/i.test(anonKey);
 
   let issue = null;
   if (!urlLooksValid) {

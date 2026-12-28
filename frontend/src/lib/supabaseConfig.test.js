@@ -33,6 +33,13 @@ describe('evaluateSupabaseConfig', () => {
     }
   });
 
+  it('placeholder disfrazado con sufijo y comentario en la línea → inválida', () => {
+    const r = evaluateSupabaseConfig(VALID_URL, 'tu_supabase_anon_key_XYZ   # comentario');
+    expect(r.hasValidConfig).toBe(false);
+    expect(r.anonKey).toBe('tu_supabase_anon_key_XYZ');
+    expect(r.issue).toMatch(/VITE_SUPABASE_ANON_KEY/);
+  });
+
   it('clave ausente, corta o placeholder → inválida con motivo de clave', () => {
     for (const bad of ['', 'tu_supabase_anon_key', 'corta']) {
       const r = evaluateSupabaseConfig(VALID_URL, bad);
