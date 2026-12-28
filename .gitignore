@@ -8,3 +8,6 @@ backend/data/*.json
 
 llmfit/
 frontend/dist/
+
+# Informes de cobertura (vitest)
+frontend/coverage/
