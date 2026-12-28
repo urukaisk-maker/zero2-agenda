@@ -71,7 +71,7 @@ En Supabase → *Authentication → URL Configuration* ya están dados de alta
 | Ver estado | `docker compose ps` |
 | Logs en vivo | `docker compose logs -f` |
 | Parar | `docker compose down` |
-| Parar y borrar datos del backend | `docker compose down -v && rm -rf backend/data` |
+| Parar y borrar volúmenes | `docker compose down -v` |
 
 ---
 
@@ -85,10 +85,9 @@ cd frontend
 npm install
 bash ../scripts/setup-env.sh        # crea .env.local con Supabase
 npm run dev                         # http://localhost:5173
-
-# Backend opcional (otra terminal)
-cd backend && npm install && npm start   # http://localhost:3001
 ```
+
+> Sin backend propio: la app es 100 % Supabase (ver `DEAD_CODE.md`).
 
 Producción sin Docker (servir el build estático):
 

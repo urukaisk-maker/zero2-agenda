@@ -54,13 +54,17 @@ Cuenta con sincronización en la nube mediante **Supabase** (con Row Level Secur
 
 ## 🤖 Miha IA (Siempre Activa, Sin API Key)
 
-El botón **`✨ Miha IA`** de la cabecera (y los asistentes contextuales en Peluquería, Caja & Stock y Viajes) funcionan mediante una cascada inteligente de 3 niveles en `frontend/src/lib/aiClient.js` para que Miha pueda preguntar sobre colorimetría, retoques, recetas, organización o viajes sin bloqueos ni configuración manual.
+El botón **`✨ Miha IA`** de la cabecera (y los asistentes contextuales en Peluquería, Caja & Stock y Viajes) funcionan mediante una cascada en `frontend/src/lib/aiClient.js`:
+1. **Clave propia** (opcional, pegada en Miha IA → Ajustes): se guarda solo en el navegador de la usuaria y se usa contra su servidor LLM. Nunca va en variables `VITE_*` (quedarían en el JS público).
+2. **Motor integrado** en el navegador: respuestas locales sin red ni configuración.
+3. **Respaldo gratuito de terceros** (Pollinations): solo tras un consentimiento explícito la primera vez, porque envía la conversación fuera del navegador.
 
 ---
 
 ## 🛠️ Stack Tecnológico
 
-- **Frontend:** React 18, React Router v6, Vite 5, Tailwind CSS v4, Framer Motion, Chart.js, date-fns, canvas-confetti.
+- **Frontend:** React 18, React Router v7, Vite 6, Tailwind CSS v4, Framer Motion, date-fns, canvas-confetti.
+- **Calidad:** ESLint 9 (flat config) + Prettier, Vitest con cobertura v8 (umbrales en `frontend/vite.config.js`), todo en CI.
 - **Base de datos y Auth:** Supabase (`Auth` con **email y contraseña**, más **17 tablas** protegidas con RLS definidas en `frontend/src/lib/seed-schema.sql`).
 - **Almacenamiento local offline/caché:** `IndexedDB` (audio) y `localStorage` (preferencias, hábitos y respaldo local).
 - **Despliegue & PWA:** `vercel.json` en raíz y `frontend/public/manifest.webmanifest` con soporte instalable en móvil y escritorio.
@@ -97,13 +101,11 @@ La aplicación quedará disponible en `http://localhost:5173`.
 
 ### 5. Tests
 ```bash
-# Frontend — vitest (48 tests: iCalendar, safeStorage, backup, clima)
-cd frontend && npm test
-
-# Backend — runner nativo de Node (7 tests: auth, JWT, CRUD, CORS)
-cd backend && npm test
+cd frontend && npm test              # 110 tests (vitest)
+cd frontend && npm run test:coverage # tests + cobertura con umbrales
+cd frontend && npm run lint          # ESLint (los errores bloquean CI)
 ```
-El CI (`.github/workflows/ci.yml`) ejecuta ambas suites, compila el frontend y arranca la API en cada push.
+El CI (`.github/workflows/ci.yml`) ejecuta lint, tests con cobertura y el build de producción en cada push/PR.
 
 ---
 
@@ -153,8 +155,17 @@ zero2-agenda/
 │       ├── hooks/                     # useSeedData, useHabitTracker, useFocusMode...
 │       ├── lib/                       # supabase.js, aiClient.js, googleCalendar.js, seed-schema.sql
 │       └── pages/                     # AnimeAuthPage, Dashboard, Agenda, Peluqueria, SalonCaja, ViajesDeseos...
-└── backend/                           # Servidor Express auxiliar (opcional)
 ```
+> El backend Express original se eliminó en la Tarea 1.1 (la app es 100 % Supabase): ver [`DEAD_CODE.md`](DEAD_CODE.md).
+
+---
+
+## 📚 Documentación
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — cómo está montada la app y decisiones clave.
+- [`SECURITY.md`](SECURITY.md) — modelo de seguridad y qué protege (y qué no).
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — desarrollo, tests y convenciones de commits.
+- [`DEAD_CODE.md`](DEAD_CODE.md) — inventario del código eliminado (backend Express y componentes inalcanzables).
 
 ---
 
