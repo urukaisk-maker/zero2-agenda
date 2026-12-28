@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { sanitizeHtml } from '../lib/sanitize';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
+import logger from '../lib/logger';
 
 const QUICK_PRODUCT_QUERIES = [
   { label: 'Champú', query: 'champu cabello' },
@@ -344,7 +345,7 @@ export default function Peluqueria() {
         setProductError('No se encontraron productos con ese término. Prueba con otro nombre o marca.');
       }
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setProductError('No se pudo conectar ahora mismo con Open Beauty Facts.');
     } finally {
       setLoadingProducts(false);
@@ -362,7 +363,7 @@ export default function Peluqueria() {
         setWikiSummary(summary);
       }
     } catch (err) {
-      console.error('Error cargando resumen de Wikipedia:', err);
+      logger.error('Error cargando resumen de Wikipedia:', err);
     }
   };
 
@@ -387,7 +388,7 @@ export default function Peluqueria() {
         setWikiError('No se encontraron artículos técnicos para esa búsqueda.');
       }
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setWikiError('No se pudo consultar la enciclopedia en este momento.');
     } finally {
       setLoadingWiki(false);
@@ -452,7 +453,7 @@ export default function Peluqueria() {
     if (cloudError) {
       // La ficha queda en este navegador (no se pierde), pero no es un éxito
       // completo: hay que avisar de que la nube no la tiene.
-      console.error('Error guardando ficha en Supabase (guardada solo en local):', cloudError);
+      logger.error('Error guardando ficha en Supabase (guardada solo en local):', cloudError);
       miha.setConcerned(`⚠️ Ficha de ${entry.name} guardada solo en este navegador, no en la nube. Revisa tu conexión y vuelve a guardarla para sincronizarla.`);
     } else {
       miha.setHappy(`¡Ficha de ${entry.name} guardada en tu salón! ✂️💖`);
@@ -467,7 +468,7 @@ export default function Peluqueria() {
     if (supabase && user && !String(id).startsWith('local-')) {
       const { error } = await supabase.from('salon_clients').delete().eq('id', id);
       if (error) {
-        console.error('Error borrando ficha:', error);
+        logger.error('Error borrando ficha:', error);
         setClients(prevClients);
         localStorage.setItem(storageKey, JSON.stringify(prevClients));
         miha.setConcerned('❌ No se pudo borrar la ficha en la nube; se ha restaurado. Inténtalo de nuevo.');

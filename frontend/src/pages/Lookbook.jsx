@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
 import { readLS } from '../lib/safeStorage';
+import logger from '../lib/logger';
 
 const FACE_SHAPES = [
   {
@@ -126,7 +127,7 @@ export default function Lookbook() {
       const local = readLS(localKey, []);
       setItems(local);
     } catch (err) {
-      console.error('Error cargando lookbook:', err);
+      logger.error('Error cargando lookbook:', err);
     }
   };
 
@@ -184,7 +185,7 @@ export default function Lookbook() {
     } catch (err) {
       // No se limpia el formulario ni se muestra éxito: el look no se ha perdido
       // y la usuaria puede reintentarlo.
-      console.error('Error guardando look:', err);
+      logger.error('Error guardando look:', err);
       miha.setConcerned('❌ No se ha podido guardar el look en la nube. El formulario se ha conservado: revisa tu conexión e inténtalo de nuevo.');
     }
   };
@@ -198,7 +199,7 @@ export default function Lookbook() {
     if (supabase && user && !String(item.id).startsWith('look-')) {
       const { error } = await supabase.from('lookbook_items').update({ is_favorite: next }).eq('id', item.id);
       if (error) {
-        console.error('Error marcando favorito:', error);
+        logger.error('Error marcando favorito:', error);
         setItems(prevItems);
         localStorage.setItem(localKey, JSON.stringify(prevItems));
         miha.setConcerned('❌ No se pudo actualizar el favorito en la nube; se ha restaurado el estado anterior.');
@@ -214,7 +215,7 @@ export default function Lookbook() {
     if (supabase && user && !String(id).startsWith('look-')) {
       const { error } = await supabase.from('lookbook_items').delete().eq('id', id);
       if (error) {
-        console.error('Error borrando look:', error);
+        logger.error('Error borrando look:', error);
         setItems(prevItems);
         localStorage.setItem(localKey, JSON.stringify(prevItems));
         miha.setConcerned('❌ No se pudo borrar el look en la nube; se ha restaurado. Inténtalo de nuevo.');
@@ -244,7 +245,7 @@ export default function Lookbook() {
           }))
       );
     } catch (err) {
-      console.error('Error buscando inspiración:', err);
+      logger.error('Error buscando inspiración:', err);
     } finally {
       setLoadingInsp(false);
     }

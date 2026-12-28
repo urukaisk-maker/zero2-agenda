@@ -15,6 +15,7 @@ import {
 } from '../lib/backup';
 import { RADIO_STATIONS, stationById, cycleStation } from '../lib/radio';
 import IngredientMixer from './IngredientMixer';
+import logger from '../lib/logger';
 
 /* ────────────────────────────────────────────────────────────
    Barra de control flotante · responsive (móvil ↔ escritorio)
@@ -176,7 +177,7 @@ export default function FloatingControlBar() {
       setBackupState('done');
       setTimeout(() => setBackupState(''), 3000);
     } catch (err) {
-      console.error('Error creando la copia:', err);
+      logger.error('Error creando la copia:', err);
       setBackupState('error');
       setTimeout(() => setBackupState(''), 3000);
     }

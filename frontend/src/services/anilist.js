@@ -1,3 +1,4 @@
+import logger from '../lib/logger';
 // Servicio para interactuar con la API de AniList
 // AniList es gratuito y no requiere API key para consultas básicas
 
@@ -221,7 +222,7 @@ export async function searchAnime(search, perPage = 10) {
       nextAiringEpisode: media.nextAiringEpisode,
     }));
   } catch (error) {
-    console.error('Error searching anime:', error);
+    logger.error('Error searching anime:', error);
     return [];
   }
 }
@@ -261,7 +262,7 @@ export async function getUserAnimeList(userId, status = 'CURRENT', perPage = 50)
       },
     }));
   } catch (error) {
-    console.error('Error getting user anime list:', error);
+    logger.error('Error getting user anime list:', error);
     return [];
   }
 }
@@ -288,7 +289,7 @@ export async function searchUser(name) {
       },
     };
   } catch (error) {
-    console.error('Error searching user:', error);
+    logger.error('Error searching user:', error);
     return null;
   }
 }
@@ -324,7 +325,7 @@ export async function getAnimeDetails(id) {
       relatedMedia: media.relatedMedia || [],
     };
   } catch (error) {
-    console.error('Error getting anime details:', error);
+    logger.error('Error getting anime details:', error);
     return null;
   }
 }

@@ -10,6 +10,7 @@ import AnimeList from '../components/AnimeList';
 import WellnessCenter from '../components/WellnessCenter';
 import KlaxoCoins from '../components/KlaxoCoins';
 import { readLS } from '../lib/safeStorage';
+import logger from '../lib/logger';
 
 // 10 frases icónicas de Zero Two
 const ZERO_TWO_PHRASES = [
@@ -130,7 +131,7 @@ export default function Dashboard() {
       });
       setNextEvent(upcoming || null);
     } catch (err) {
-      console.error('Error cargando eventos:', err);
+      logger.error('Error cargando eventos:', err);
       setError('No se pudieron cargar los eventos');
     }
   };
@@ -165,7 +166,7 @@ export default function Dashboard() {
         });
       }
     } catch (err) {
-      console.error('Error cargando diario:', err);
+      logger.error('Error cargando diario:', err);
     }
   };
 
@@ -205,7 +206,7 @@ export default function Dashboard() {
               return;
             }
           } catch (apiErr) {
-            console.error('Error obteniendo detalles de receta:', apiErr);
+            logger.error('Error obteniendo detalles de receta:', apiErr);
           }
         }
 
@@ -220,7 +221,7 @@ export default function Dashboard() {
         });
       }
     } catch (err) {
-      console.error('Error cargando receta del día:', err);
+      logger.error('Error cargando receta del día:', err);
     }
   };
 
@@ -252,7 +253,7 @@ export default function Dashboard() {
       setDailyProgress(progress);
       setPendingCount(updatedEvents.filter(e => !e.completed).length);
     } catch (err) {
-      console.error('Error actualizando tarea:', err);
+      logger.error('Error actualizando tarea:', err);
     }
   };
 

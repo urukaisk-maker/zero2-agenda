@@ -11,6 +11,7 @@ import {
   savePinHash,
   verifyPin as verifyVisualPin,
 } from '../lib/pinLock';
+import logger from '../lib/logger';
 
 // Categorías con iconos de Miha
 const CATEGORIES = [
@@ -87,7 +88,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       if (error) throw error;
       setTransactions(data || []);
     } catch (error) {
-      console.error('Error cargando transacciones:', error);
+      logger.error('Error cargando transacciones:', error);
     }
   };
 
@@ -103,7 +104,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       if (error) throw error;
       setGoals(data || []);
     } catch (error) {
-      console.error('Error cargando metas:', error);
+      logger.error('Error cargando metas:', error);
     }
   };
 
@@ -164,7 +165,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       loadTransactions();
       miha.setHappy('¡Transacción registrada! Tus Klaxo-coins están seguras');
     } catch (error) {
-      console.error('Error añadiendo transacción:', error);
+      logger.error('Error añadiendo transacción:', error);
     }
     setLoading(false);
   };
@@ -198,7 +199,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       loadGoals();
       miha.setHappy('¡Meta de ahorro creada! Miha te ayudará a alcanzarla');
     } catch (error) {
-      console.error('Error añadiendo meta:', error);
+      logger.error('Error añadiendo meta:', error);
     }
     setLoading(false);
   };
@@ -227,7 +228,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
         miha.setHappy(`¡Meta alcanzada! Has desbloqueado el fondo especial: ${SPECIAL_BACKGROUNDS[goalId % SPECIAL_BACKGROUNDS.length]?.name || '¡Fondo especial!'}`);
       }
     } catch (error) {
-      console.error('Error actualizando meta:', error);
+      logger.error('Error actualizando meta:', error);
     }
   };
 
@@ -242,7 +243,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       if (error) throw error;
       setTransactions(transactions.filter(t => t.id !== id));
     } catch (error) {
-      console.error('Error eliminando transacción:', error);
+      logger.error('Error eliminando transacción:', error);
     }
   };
 
@@ -257,7 +258,7 @@ export default function KlaxoCoins({ user, miha: propMiha }) {
       if (error) throw error;
       setGoals(goals.filter(g => g.id !== id));
     } catch (error) {
-      console.error('Error eliminando meta:', error);
+      logger.error('Error eliminando meta:', error);
     }
   };
 

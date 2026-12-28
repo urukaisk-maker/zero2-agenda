@@ -8,6 +8,7 @@ import {
   getAnimeDetails,
   calculateMarathonTime,
 } from '../services/anilist';
+import logger from '../lib/logger';
 
 /**
  * AnimeList - Lista de anime/manga conectada a AniList
@@ -45,7 +46,7 @@ export default function AnimeList() {
         const list = await getUserAnimeList(savedUserId, activeTab.toUpperCase());
         setCurrentList(list);
       } catch (error) {
-        console.error('Error loading anime list:', error);
+        logger.error('Error loading anime list:', error);
       } finally {
         setLoading(false);
       }

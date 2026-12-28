@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useMusic, EQ_PRESETS } from '../contexts/MusicContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
+import logger from '../lib/logger';
 
 const TAG_OPTIONS = ['Salón ✂️', 'Relax 🌸', 'Energía ⚡', 'Favoritas 💖'];
 const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'];
@@ -231,7 +232,7 @@ export default function Musica() {
       const data = await res.json();
       setItunesResults((data.results || []).filter((r) => r.previewUrl));
     } catch (err) {
-      console.error('Error buscando en iTunes:', err);
+      logger.error('Error buscando en iTunes:', err);
     } finally {
       setLoadingItunes(false);
     }
@@ -248,7 +249,7 @@ export default function Musica() {
       const data = await res.json();
       setRadioStations((data || []).filter((s) => s.url_resolved));
     } catch (err) {
-      console.error('Error cargando radios:', err);
+      logger.error('Error cargando radios:', err);
     } finally {
       setLoadingRadio(false);
     }

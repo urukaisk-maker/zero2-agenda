@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { sanitizeHtml } from '../lib/sanitize';
 import { useMiha } from './MihaPet';
+import logger from '../lib/logger';
 
 // Mensajes de Miha para las cápsulas
 const MIHA_MESSAGES = [
@@ -99,7 +100,7 @@ export default function TimeCapsule({ user, miha: propMiha }) {
       if (error) throw error;
       setCapsules(data || []);
     } catch (error) {
-      console.error('Error cargando cápsulas:', error);
+      logger.error('Error cargando cápsulas:', error);
     }
   };
 
@@ -163,7 +164,7 @@ export default function TimeCapsule({ user, miha: propMiha }) {
       loadCapsules();
       miha.setHappy('¡Carta enviada al futuro! Miha la cuidará hasta su liberación');
     } catch (error) {
-      console.error('Error creando cápsula:', error);
+      logger.error('Error creando cápsula:', error);
     }
     setLoading(false);
   };
@@ -178,7 +179,7 @@ export default function TimeCapsule({ user, miha: propMiha }) {
       if (error) throw error;
       setCapsules(capsules.filter(c => c.id !== id));
     } catch (error) {
-      console.error('Error eliminando cápsula:', error);
+      logger.error('Error eliminando cápsula:', error);
     }
   };
 

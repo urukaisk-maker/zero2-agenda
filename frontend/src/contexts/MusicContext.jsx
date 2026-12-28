@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { MihaRadio, stationById, cycleStation } from '../lib/radio';
+import logger from '../lib/logger';
 
 const MusicContext = createContext();
 
@@ -49,7 +50,7 @@ async function getAllStoredTracks() {
       req.onerror = () => reject(req.error);
     });
   } catch (err) {
-    console.error('Error leyendo IndexedDB:', err);
+    logger.error('Error leyendo IndexedDB:', err);
     return [];
   }
 }
@@ -368,7 +369,7 @@ export function MusicProvider({ children }) {
       await activeEl.play();
       setIsPlaying(true);
     } catch (err) {
-      console.error('Error al reproducir:', err);
+      logger.error('Error al reproducir:', err);
       setIsPlaying(false);
       setAudioError('Pulsa ▶ de nuevo o prueba otra pista.');
     }

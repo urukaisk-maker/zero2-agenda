@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import logger from '../lib/logger';
 
 // Mapeo de moods a colores (debe coincidir con MOOD_OPTIONS de Diario.jsx)
 const MOOD_COLORS = {
@@ -74,7 +75,7 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
         reader.readAsDataURL(file);
       }
     } catch (error) {
-      console.error('Error subiendo foto:', error);
+      logger.error('Error subiendo foto:', error);
     }
     setUploading(false);
   };
@@ -116,7 +117,7 @@ export default function DiaryMediaManager({ mediaItems = [], onMediaChange }) {
         }
       }, 60000);
     } catch (error) {
-      console.error('Error al acceder al micrófono:', error);
+      logger.error('Error al acceder al micrófono:', error);
       alert('No se pudo acceder al micrófono. Asegúrate de permitir el acceso.');
     }
   };

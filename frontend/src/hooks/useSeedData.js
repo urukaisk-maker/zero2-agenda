@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { format, startOfWeek, eachDayOfInterval, addDays, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
+import logger from '../lib/logger';
 
 // Días de la semana en español (lunes = 0)
 const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -241,9 +242,9 @@ export function useSeedData(user) {
 
       markSeeded(user.id);
       setHasSeeded(true);
-      console.log('[useSeedData] Seeding completado para el usuario:', user.id);
+      logger.info('[useSeedData] Seeding completado para el usuario:', user.id);
     } catch (err) {
-      console.error('[useSeedData] Error durante el seeding:', err);
+      logger.error('[useSeedData] Error durante el seeding:', err);
       setError(err.message || 'Error desconocido durante el seeding');
     } finally {
       activeSeedUsers.delete(user.id);

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseAvailable, isDemoMode, SUPABASE_MISSING_MSG } from '../lib/supabase';
 import { useSeedData } from '../hooks/useSeedData';
 import { createPersistentMockUser, clearDemoLocalData } from '../lib/demoUser';
+import logger from '../lib/logger';
 
 const AuthContext = createContext();
 
@@ -52,7 +53,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
     }).catch((err) => {
       // Sin catch, loading queda true y PrivateRoute muestra spinner infinito.
-      console.error('Error obteniendo sesión de Supabase:', err);
+      logger.error('Error obteniendo sesión de Supabase:', err);
       setLoading(false);
     });
 
@@ -173,7 +174,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       return { success: true };
     } catch (error) {
-      console.error('Error al cerrar sesión:', error);
+      logger.error('Error al cerrar sesión:', error);
       return { success: false, error: error.message };
     }
   }

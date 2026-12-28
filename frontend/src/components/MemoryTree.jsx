@@ -4,6 +4,7 @@ import { format, parseISO, startOfYear, endOfYear, eachMonthOfInterval, getMonth
 import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { sanitizeHtml } from '../lib/sanitize';
+import logger from '../lib/logger';
 
 // Mapeo de moods a colores (debe coincidir con MOOD_OPTIONS de Diario.jsx)
 const MOOD_COLORS = {
@@ -247,7 +248,7 @@ export default function MemoryTree({ user }) {
       if (error) throw error;
       setEntries(data || []);
     } catch (error) {
-      console.error('Error cargando entradas:', error);
+      logger.error('Error cargando entradas:', error);
     }
     setLoading(false);
   };

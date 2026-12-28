@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
 import { openMihaAIWithPrompt } from '../lib/aiClient';
 import { readLS } from '../lib/safeStorage';
+import logger from '../lib/logger';
 
 const STATUS_OPTIONS = [
   { id: 'idea', label: '💡 Idea', badge: 'bg-lilac/20 text-lilac border-lilac/40' },
@@ -107,7 +108,7 @@ export default function Proyectos() {
         setProjects(fallback);
       }
     } catch (err) {
-      console.error('Error cargando proyectos:', err);
+      logger.error('Error cargando proyectos:', err);
     } finally {
       setLoading(false);
     }
@@ -166,7 +167,7 @@ export default function Proyectos() {
       setShowForm(false);
     } catch (err) {
       // No se limpia el formulario: el proyecto no se ha creado y se puede reintentar.
-      console.error('Error creando proyecto:', err);
+      logger.error('Error creando proyecto:', err);
       miha.setConcerned('❌ No se ha podido crear el proyecto en la nube. El formulario se ha conservado: inténtalo de nuevo.');
     }
   };
@@ -180,7 +181,7 @@ export default function Proyectos() {
     if (supabase && user && !String(projectId).startsWith('local-') && !String(projectId).startsWith('proj-')) {
       const { error } = await supabase.from('projects').update(patch).eq('id', projectId);
       if (error) {
-        console.error('Error actualizando proyecto:', error);
+        logger.error('Error actualizando proyecto:', error);
         setProjects(prevProjects);
         persistLocal(prevProjects);
         miha.setConcerned('❌ No se pudo guardar el cambio en la nube; se ha restaurado el estado anterior.');
@@ -214,7 +215,7 @@ export default function Proyectos() {
     if (supabase && user && !String(projectId).startsWith('local-') && !String(projectId).startsWith('proj-')) {
       const { error } = await supabase.from('projects').delete().eq('id', projectId);
       if (error) {
-        console.error('Error borrando proyecto:', error);
+        logger.error('Error borrando proyecto:', error);
         setProjects(prevProjects);
         persistLocal(prevProjects);
         miha.setConcerned('❌ No se pudo borrar el proyecto en la nube; se ha restaurado. Inténtalo de nuevo.');

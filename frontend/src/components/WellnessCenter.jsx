@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import { supabase } from '../lib/supabase';
 import { useTheme } from './ThemeSystem';
 import { useMiha } from './MihaPet';
+import logger from '../lib/logger';
 
 // Mini-rutinas de estiramientos (2 minutos cada una)
 const STRETCH_ROUTINES = [
@@ -147,7 +148,7 @@ export default function WellnessCenter({ user, miha: propMiha }) {
       if (error) throw error;
       setSleepEntries(data || []);
     } catch (error) {
-      console.error('Error cargando datos de sueño:', error);
+      logger.error('Error cargando datos de sueño:', error);
     }
   };
 
@@ -238,7 +239,7 @@ export default function WellnessCenter({ user, miha: propMiha }) {
       loadSleepData();
       miha.setHappy('¡Gracias por registrar tu sueño! Miha te desea dulces sueños');
     } catch (error) {
-      console.error('Error guardando sueño:', error);
+      logger.error('Error guardando sueño:', error);
     }
   };
 
@@ -278,7 +279,7 @@ export default function WellnessCenter({ user, miha: propMiha }) {
         miha.setHappy('¡Tu ánimo se ve bien, Darling! Sigue así');
       }
     } catch (error) {
-      console.error('Error verificando estado de ánimo:', error);
+      logger.error('Error verificando estado de ánimo:', error);
     }
   };
 

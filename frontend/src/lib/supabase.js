@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { evaluateSupabaseConfig } from './supabaseConfig';
+import logger from './logger';
 
 // Configuración de Supabase
 // Si no tienes Supabase configurado, la app usará datos mock/localStorage.
@@ -11,7 +12,7 @@ const { url: supabaseUrl, anonKey: supabaseAnonKey, hasValidConfig, issue: supab
 export { supabaseConfigIssue };
 
 if (!hasValidConfig && import.meta.env.DEV) {
-  console.warn(
+  logger.warn(
     `[Agenda Miha] Supabase no configurado: ${supabaseConfigIssue} ` +
       'Tras editar frontend/.env.local hay que reiniciar Vite (Ctrl+C y npm run dev).'
   );

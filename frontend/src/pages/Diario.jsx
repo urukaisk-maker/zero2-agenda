@@ -18,6 +18,7 @@ import {
   savePinHash,
   verifyPin as verifyVisualPin,
 } from '../lib/pinLock';
+import logger from '../lib/logger';
 
 // Stickers de Miha en distintas poses
 const MIHA_STICKERS = [
@@ -142,7 +143,7 @@ export default function Diario() {
         setEntryMedia([]);
       }
     } catch (error) {
-      console.error('Error cargando entrada:', error);
+      logger.error('Error cargando entrada:', error);
     } finally {
       setIsLoading(false);
     }
@@ -182,7 +183,7 @@ export default function Diario() {
       }
       showNotification('✅ Entrada guardada', 'Tu entrada del diario ha sido guardada correctamente.');
     } catch (error) {
-      console.error('Error guardando entrada:', error);
+      logger.error('Error guardando entrada:', error);
       showNotification('❌ Error', 'No se pudo guardar la entrada. Inténtalo de nuevo.');
     }
   };

@@ -1,3 +1,4 @@
+import logger from '../lib/logger';
 // Servicio para interactuar con la API de Spoonacular
 // Spoonacular es una API gratuita para recetas y alimentos
 
@@ -37,7 +38,7 @@ export async function searchRecipesByIngredients(ingredients, number = 12) {
       sourceUrl: recipe.sourceUrl,
     }));
   } catch (error) {
-    console.error('Error searching recipes by ingredients:', error);
+    logger.error('Error searching recipes by ingredients:', error);
     return [];
   }
 }
@@ -79,7 +80,7 @@ export async function getRecipeDetails(id) {
       steps: data.analyzedInstructions?.[0]?.steps || [],
     };
   } catch (error) {
-    console.error('Error getting recipe details:', error);
+    logger.error('Error getting recipe details:', error);
     return null;
   }
 }
@@ -122,7 +123,7 @@ export async function getRandomRecipes(tags = []) {
       steps: recipe.analyzedInstructions?.[0]?.steps || [],
     }));
   } catch (error) {
-    console.error('Error getting random recipes:', error);
+    logger.error('Error getting random recipes:', error);
     return [];
   }
 }
@@ -153,7 +154,7 @@ export async function searchRecipesByName(query, number = 12) {
       nutrition: recipe.nutrition || null,
     }));
   } catch (error) {
-    console.error('Error searching recipes by name:', error);
+    logger.error('Error searching recipes by name:', error);
     return [];
   }
 }

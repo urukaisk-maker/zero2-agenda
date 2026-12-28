@@ -7,6 +7,7 @@ import { sanitizeHtml } from '../lib/sanitize';
 import KitchenDashboard from '../components/KitchenDashboard';
 import { useAuth } from '../contexts/AuthContext';
 import MihaPet, { useMiha } from '../components/MihaPet';
+import logger from '../lib/logger';
 
 // Datos mock de ejemplo
 const MOCK_RECIPE = {
@@ -80,7 +81,7 @@ export default function Cocina() {
       });
       setMealPlan(planMap);
     } catch (error) {
-      console.error('Error cargando plan de comidas:', error);
+      logger.error('Error cargando plan de comidas:', error);
     }
   };
 
@@ -126,7 +127,7 @@ export default function Cocina() {
 
       setRecipes([MOCK_RECIPE]);
     } catch (error) {
-      console.error('Error buscando recetas:', error);
+      logger.error('Error buscando recetas:', error);
       setRecipes([MOCK_RECIPE]);
     } finally {
       setLoading(false);
@@ -202,7 +203,7 @@ export default function Cocina() {
       setShowDetailModal(true);
       setTranslatedInstructions('');
     } catch (error) {
-      console.error('Error obteniendo detalles:', error);
+      logger.error('Error obteniendo detalles:', error);
       setSelectedRecipe(MOCK_RECIPE);
       setShowDetailModal(true);
       setTranslatedInstructions('');
@@ -266,10 +267,10 @@ export default function Cocina() {
         oscillator.start();
         oscillator.stop(audioContext.currentTime + 0.5);
       } catch (e) {
-        console.log('Web Audio no disponible');
+        logger.info('Web Audio no disponible');
       }
     } catch (error) {
-      console.error('Error traduciendo:', error);
+      logger.error('Error traduciendo:', error);
       setTranslatedInstructions(selectedRecipe.instructions);
       miha.setConcerned('Error en la traducción...');
     } finally {
@@ -356,7 +357,7 @@ export default function Cocina() {
       setMealPlan(prev => ({ ...prev, [day]: parseInt(recipeId) }));
       miha.setHappy('¡Receta planificada! 📅');
     } catch (error) {
-      console.error('Error guardando plan:', error);
+      logger.error('Error guardando plan:', error);
     }
   };
 

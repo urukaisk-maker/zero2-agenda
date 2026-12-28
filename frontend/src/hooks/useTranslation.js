@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import logger from '../lib/logger';
 
 export function useTranslation() {
   const [isTranslating, setIsTranslating] = useState(false);
@@ -34,7 +35,7 @@ export function useTranslation() {
       return data.translatedText;
     } catch (err) {
       setError(err.message);
-      console.error('Error traduciendo:', err);
+      logger.error('Error traduciendo:', err);
       return text;
     } finally {
       setIsTranslating(false);

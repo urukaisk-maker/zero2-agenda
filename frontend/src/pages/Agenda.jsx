@@ -12,6 +12,7 @@ import {
   exportEventsToIcs,
   parseIcsEvents,
 } from '../lib/googleCalendar';
+import logger from '../lib/logger';
 
 // Colores para washi tape según categoría
 const WASHI_COLORS = {
@@ -143,7 +144,7 @@ export default function Agenda() {
         setEvents(data);
       }
     } catch (error) {
-      console.error('Error cargando eventos:', error);
+      logger.error('Error cargando eventos:', error);
       const today = new Date().toISOString().split('T')[0];
       setEvents(SAMPLE_EVENTS.filter(e => e.date === today));
     }
@@ -195,7 +196,7 @@ export default function Agenda() {
 
       setMoodColors(moodMap);
     } catch (error) {
-      console.error('Error cargando humores:', error);
+      logger.error('Error cargando humores:', error);
     }
   };
 
@@ -283,7 +284,7 @@ export default function Agenda() {
       setShowModal(false);
       setModalData({ title: '', start_time: '', end_time: '', description: '', category: 'personal', recurring: false });
     } catch (error) {
-      console.error('Error guardando evento:', error);
+      logger.error('Error guardando evento:', error);
     }
   };
 
@@ -330,7 +331,7 @@ export default function Agenda() {
       setEvents([...events, saved]);
       setQuickTask('');
     } catch (error) {
-      console.error('Error añadiendo tarea rápida:', error);
+      logger.error('Error añadiendo tarea rápida:', error);
     }
   };
 
@@ -349,7 +350,7 @@ export default function Agenda() {
     if (supabase && user) {
       const { error } = await supabase.from('events').delete().eq('id', event.id);
       if (error) {
-        console.error('Error borrando evento:', error);
+        logger.error('Error borrando evento:', error);
         setEvents(prevEvents);
         setCalendarStatus('❌ No se pudo borrar el evento en la nube; se ha restaurado. Inténtalo de nuevo.');
       }
@@ -432,7 +433,7 @@ export default function Agenda() {
       const count = await insertUniqueEvents(parsed);
       setCalendarStatus(`Importados ${count} eventos nuevos desde .ics ✅`);
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setCalendarStatus('No se pudo leer ese archivo .ics');
     } finally {
       e.target.value = '';
@@ -461,7 +462,7 @@ export default function Agenda() {
           : 'Los festivos de España ya están en tu agenda ✓'
       );
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       setCalendarStatus('No se pudieron importar los festivos');
     }
   };
@@ -513,7 +514,7 @@ export default function Agenda() {
         ev.id === eventId ? { ...ev, date: newDateStr } : ev
       ));
     } catch (error) {
-      console.error('Error arrastrando evento:', error);
+      logger.error('Error arrastrando evento:', error);
     }
 
     setDraggedEvent(null);
