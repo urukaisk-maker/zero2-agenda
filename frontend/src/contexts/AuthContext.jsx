@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseAvailable, isDemoMode, SUPABASE_MISSING_MSG } from '../lib/supabase';
 import { useSeedData } from '../hooks/useSeedData';
+import { createPersistentMockUser, clearDemoLocalData } from '../lib/demoUser';
 
 const AuthContext = createContext();
 
@@ -12,18 +13,10 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Función para crear usuario mock
-  const createMockUser = (email, displayName = '') => ({
-    id: 'mock-user-' + Date.now(),
-    email: email,
-    user_metadata: {
-      username: displayName?.trim() || email.split('@')[0],
-      full_name: displayName?.trim() || email.split('@')[0],
-      avatar_url: null,
-    },
-    app_metadata: {},
-    created_at: new Date().toISOString(),
-  });
+  // Usuario mock con id estable por navegador (si el id cambiase en cada
+  // login, los datos demo guardados como events_<userId> se perderían).
+  const createMockUser = (email, displayName = '') =>
+    createPersistentMockUser(email, displayName);
 
   // Escuchar cambios en la autenticación
   useEffect(() => {
@@ -185,12 +178,24 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Reinicio total del modo demo: borra sesión y datos locales del usuario
+  // demo actual y recarga (el siguiente login estrenará un id nuevo).
+  async function resetDemoData() {
+    if (isSupabaseAvailable) {
+      return { success: false, error: 'El reinicio de datos demo solo aplica sin Supabase.' };
+    }
+    clearDemoLocalData();
+    window.location.reload();
+    return { success: true };
+  }
+
   const value = {
     user,
     loading,
     login,
     register,
     logout,
+    resetDemoData,
     isSupabaseAvailable,
     isDemoMode,
   };

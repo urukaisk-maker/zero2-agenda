@@ -6,7 +6,7 @@ import { supabaseConfigIssue } from '../lib/supabase';
 // - modo demo (dev o VITE_DEMO_MODE): datos solo en este navegador
 // - producción sin configurar: imposible iniciar sesión de verdad
 export default function ConfigBanner() {
-  const { isSupabaseAvailable, isDemoMode } = useAuth();
+  const { isSupabaseAvailable, isDemoMode, resetDemoData } = useAuth();
   if (isSupabaseAvailable) return null;
 
   const demo = isDemoMode;
@@ -22,7 +22,14 @@ export default function ConfigBanner() {
       {demo ? (
         <>
           ⚠️ <strong>Modo demo:</strong> Supabase no configurado. Tus datos se
-          guardan solo en este navegador (localStorage), no en la nube.
+          guardan solo en este navegador (localStorage), no en la nube.{' '}
+          <button
+            type="button"
+            onClick={() => resetDemoData?.()}
+            className="underline font-semibold hover:text-white"
+          >
+            Reiniciar datos demo
+          </button>
         </>
       ) : (
         <>
