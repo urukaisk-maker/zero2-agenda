@@ -237,6 +237,24 @@ export default function FloatingControlBar() {
 
   const togglePanel = () => setShowPanel((v) => !v);
   const closePanel = () => setShowPanel(false);
+
+  // Soporte de teclado para los elementos "button" hechos con div:
+  // Enter/Espacio activan el panel, Escape lo cierra.
+  const handlePanelKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      togglePanel();
+    }
+  };
+
+  useEffect(() => {
+    if (!showPanel) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') closePanel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showPanel]);
   const goToShoppingList = () => {
     closePanel();
     navigate('/cocina');
@@ -319,7 +337,14 @@ export default function FloatingControlBar() {
             )}
           </motion.button>
 
-          <div className="flex-1 min-w-0 text-left cursor-pointer" onClick={togglePanel} role="button" tabIndex={0}>
+          <div
+            className="flex-1 min-w-0 text-left cursor-pointer"
+            onClick={togglePanel}
+            onKeyDown={handlePanelKeyDown}
+            role="button"
+            tabIndex={0}
+            aria-label="Abrir biblioteca de música"
+          >
             <p className="text-xs font-semibold text-gray-100 truncate leading-tight">
               {displayTitle}
             </p>
@@ -383,6 +408,10 @@ export default function FloatingControlBar() {
               }`}
               style={{ animationDuration: '12s', animationPlayState: isPlaying ? 'running' : 'paused' }}
               onClick={togglePanel}
+              onKeyDown={handlePanelKeyDown}
+              role="button"
+              tabIndex={0}
+              aria-label="Abrir biblioteca de música"
               title="Abrir biblioteca"
             >
               {activeTrack?.cover ? (
@@ -392,7 +421,15 @@ export default function FloatingControlBar() {
               )}
             </motion.div>
 
-            <div className="hidden lg:block w-28 min-w-0 cursor-pointer" onClick={togglePanel} title="Abrir biblioteca">
+            <div
+              className="hidden lg:block w-28 min-w-0 cursor-pointer"
+              onClick={togglePanel}
+              onKeyDown={handlePanelKeyDown}
+              role="button"
+              tabIndex={0}
+              aria-label="Abrir biblioteca de música"
+              title="Abrir biblioteca"
+            >
               <p className="text-xs font-semibold text-gray-100 truncate leading-tight">
                 {displayTitle}
               </p>
