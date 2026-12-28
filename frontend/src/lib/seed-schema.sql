@@ -344,18 +344,6 @@ alter table salon_clients enable row level security;
 drop policy if exists "Users can manage own salon_clients" on salon_clients;
 create policy "Users can manage own salon_clients" on salon_clients for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- ============================================================================
--- 5. ÍNDICES (para rendimiento)
--- ============================================================================
-create index if not exists idx_events_user_date on events(user_id, date);
-create index if not exists idx_diary_user_created on diary_entries(user_id, created_at desc);
-create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
-create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
-create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);
-create index if not exists idx_salon_tx_user_date on salon_transactions(user_id, date desc);
-create index if not exists idx_salon_stock_user on salon_stock(user_id, name);
-create index if not exists idx_wishlist_user on wishlist_trips(user_id, created_at desc);
-
 -- salon_transactions, salon_stock, wishlist_trips
 create table if not exists salon_transactions (
   id uuid primary key default uuid_generate_v4(),
@@ -405,3 +393,15 @@ create table if not exists wishlist_trips (
 alter table wishlist_trips enable row level security;
 drop policy if exists "Users can manage own wishlist_trips" on wishlist_trips;
 create policy "Users can manage own wishlist_trips" on wishlist_trips for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ============================================================================
+-- 5. ÍNDICES (para rendimiento)
+-- ============================================================================
+create index if not exists idx_events_user_date on events(user_id, date);
+create index if not exists idx_diary_user_created on diary_entries(user_id, created_at desc);
+create index if not exists idx_capsules_user_unlock on time_capsules(user_id, unlock_date);
+create index if not exists idx_mealplan_user_day on meal_plan(user_id, day);
+create index if not exists idx_salon_clients_user on salon_clients(user_id, created_at desc);
+create index if not exists idx_salon_tx_user_date on salon_transactions(user_id, service_date desc);
+create index if not exists idx_salon_stock_user on salon_stock(user_id, item_name);
+create index if not exists idx_wishlist_user on wishlist_trips(user_id, created_at desc);

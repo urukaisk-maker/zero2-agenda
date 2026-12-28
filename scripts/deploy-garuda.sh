@@ -9,11 +9,10 @@ ok()  { printf '\033[1;32m✔ %s\033[0m\n' "$*"; }
 warn(){ printf '\033[1;33m! %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31m✖ %s\033[0m\n' "$*"; exit 1; }
 
-# Credenciales públicas del proyecto Supabase "zero2-agenda".
+# Las credenciales de Supabase NO están en el repo: este script las exige en
+# el .env (o en frontend/.env.local) y falla con un mensaje claro si faltan.
 # La anon key es pública por diseño (va en el bundle del navegador); el acceso
 # real lo controlan las políticas RLS de las 17 tablas.
-SB_URL_DEFAULT='https://gjmuqbyervryfnobrkpx.supabase.co'
-SB_ANON_DEFAULT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqbXVxYnllcnZyeWZub2Jya3B4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTkyOTMsImV4cCI6MjExMTk3NTI5M30.5eSq4lzyMSJtPrOhkxR7_KW0_zYbMKA98mPF0tcXqso'
 
 [ -f docker-compose.yml ] || die "Ejecuta este script desde el repo clonado: ~/zero2-agenda"
 
@@ -52,11 +51,9 @@ key=$(grep -s '^VITE_SUPABASE_ANON_KEY=' frontend/.env.local | cut -d= -f2- || t
 [ -n "${url:-}" ] && grep -q 'VITE_SUPABASE_URL=' .env && sed -i "s|^VITE_SUPABASE_URL=.*|VITE_SUPABASE_URL=$url|" .env
 [ -n "${key:-}" ] && grep -q 'VITE_SUPABASE_ANON_KEY=' .env && sed -i "s|^VITE_SUPABASE_ANON_KEY=.*|VITE_SUPABASE_ANON_KEY=$key|" .env
 
-if grep -qE '^VITE_SUPABASE_URL=(|https://tu-proyecto\.supabase\.co)$' .env; then
-  sed -i "s|^VITE_SUPABASE_URL=.*|VITE_SUPABASE_URL=$SB_URL_DEFAULT|" .env
-fi
-if grep -qE '^VITE_SUPABASE_ANON_KEY=(|tu_supabase_anon_key|tu-anon-key-aqui)$' .env; then
-  sed -i "s|^VITE_SUPABASE_ANON_KEY=.*|VITE_SUPABASE_ANON_KEY=$SB_ANON_DEFAULT|" .env
+if grep -qE '^VITE_SUPABASE_URL=(|https://tu-proyecto\.supabase\.co|https://your-project\.supabase\.co)$' .env \
+   || grep -qE '^VITE_SUPABASE_ANON_KEY=(|tu_supabase_anon_key|tu-anon-key-aqui)$' .env; then
+  die "Faltan credenciales de Supabase en .env. Rellena VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (Supabase Dashboard → Project Settings → API) y vuelve a ejecutar el script. Las credenciales ya no vienen embebidas en el repo."
 fi
 
 JWT=$(grep -s '^JWT_SECRET=' .env | cut -d= -f2- || true)
@@ -72,7 +69,7 @@ port=$(grep -s '^HTTP_PORT=' .env | cut -d= -f2- || true)
 port=${port:-80}
 ok "Configuración lista (.env) · puerto público: $port"
 grep -q 'supabase.co' .env && ok "Supabase configurado: $(grep '^VITE_SUPABASE_URL=' .env | cut -d= -f2-)" \
-  || warn "Sin VITE_SUPABASE_URL: la app arrancará en modo local (solo navegador)."
+  || die "VITE_SUPABASE_URL en .env no parece una URL de proyecto Supabase (https://<ref>.supabase.co). Revisa .env antes de desplegar."
 
 # ---------- 3. Build + arranque ----------
 log "Compilando imágenes (la primera vez tarda unos minutos)..."

@@ -405,6 +405,7 @@ export default function Peluqueria() {
       date: visitDate,
     };
 
+    let cloudError = null;
     if (supabase && user) {
       const { data, error } = await supabase
         .from('salon_clients')
@@ -421,7 +422,9 @@ export default function Peluqueria() {
         .select()
         .single();
 
-      if (!error && data) {
+      if (error) {
+        cloudError = error;
+      } else if (data) {
         entry = {
           id: data.id,
           name: data.name,
@@ -446,15 +449,29 @@ export default function Peluqueria() {
       porosity: 'Media',
       notes: '',
     });
-    miha.setHappy(`¡Ficha de ${entry.name} guardada en tu salón! ✂️💖`);
+    if (cloudError) {
+      // La ficha queda en este navegador (no se pierde), pero no es un éxito
+      // completo: hay que avisar de que la nube no la tiene.
+      console.error('Error guardando ficha en Supabase (guardada solo en local):', cloudError);
+      miha.setConcerned(`⚠️ Ficha de ${entry.name} guardada solo en este navegador, no en la nube. Revisa tu conexión y vuelve a guardarla para sincronizarla.`);
+    } else {
+      miha.setHappy(`¡Ficha de ${entry.name} guardada en tu salón! ✂️💖`);
+    }
   };
 
   const deleteClientRecord = async (id) => {
+    const prevClients = clients;
     const updated = clients.filter((c) => c.id !== id);
     setClients(updated);
     localStorage.setItem(storageKey, JSON.stringify(updated));
     if (supabase && user && !String(id).startsWith('local-')) {
-      await supabase.from('salon_clients').delete().eq('id', id);
+      const { error } = await supabase.from('salon_clients').delete().eq('id', id);
+      if (error) {
+        console.error('Error borrando ficha:', error);
+        setClients(prevClients);
+        localStorage.setItem(storageKey, JSON.stringify(prevClients));
+        miha.setConcerned('❌ No se pudo borrar la ficha en la nube; se ha restaurado. Inténtalo de nuevo.');
+      }
     }
   };
 

@@ -162,9 +162,9 @@ export default function Lookbook() {
     try {
       if (supabase && user) {
         const { data, error } = await supabase.from('lookbook_items').insert(payload).select();
-        if (!error && data?.[0]) {
-          setItems((prev) => [data[0], ...prev]);
-        }
+        if (error) throw error;
+        if (!data?.[0]) throw new Error('Supabase no devolvió la fila creada');
+        setItems((prev) => [data[0], ...prev]);
       } else {
         const localRow = { ...payload, id: `look-${Date.now()}` };
         const updated = [localRow, ...items];
@@ -182,26 +182,43 @@ export default function Lookbook() {
       setShowAdd(false);
       miha.setHappy('¡Nuevo look guardado en tu portfolio de miha.es! ✨💖');
     } catch (err) {
+      // No se limpia el formulario ni se muestra éxito: el look no se ha perdido
+      // y la usuaria puede reintentarlo.
       console.error('Error guardando look:', err);
+      miha.setConcerned('❌ No se ha podido guardar el look en la nube. El formulario se ha conservado: revisa tu conexión e inténtalo de nuevo.');
     }
   };
 
   const toggleFav = async (item) => {
+    const prevItems = items;
     const next = !item.is_favorite;
     const updated = items.map((i) => (i.id === item.id ? { ...i, is_favorite: next } : i));
     setItems(updated);
     localStorage.setItem(localKey, JSON.stringify(updated));
     if (supabase && user && !String(item.id).startsWith('look-')) {
-      await supabase.from('lookbook_items').update({ is_favorite: next }).eq('id', item.id);
+      const { error } = await supabase.from('lookbook_items').update({ is_favorite: next }).eq('id', item.id);
+      if (error) {
+        console.error('Error marcando favorito:', error);
+        setItems(prevItems);
+        localStorage.setItem(localKey, JSON.stringify(prevItems));
+        miha.setConcerned('❌ No se pudo actualizar el favorito en la nube; se ha restaurado el estado anterior.');
+      }
     }
   };
 
   const deleteLook = async (id) => {
+    const prevItems = items;
     const updated = items.filter((i) => i.id !== id);
     setItems(updated);
     localStorage.setItem(localKey, JSON.stringify(updated));
     if (supabase && user && !String(id).startsWith('look-')) {
-      await supabase.from('lookbook_items').delete().eq('id', id);
+      const { error } = await supabase.from('lookbook_items').delete().eq('id', id);
+      if (error) {
+        console.error('Error borrando look:', error);
+        setItems(prevItems);
+        localStorage.setItem(localKey, JSON.stringify(prevItems));
+        miha.setConcerned('❌ No se pudo borrar el look en la nube; se ha restaurado. Inténtalo de nuevo.');
+      }
     }
   };
 

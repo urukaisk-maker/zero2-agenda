@@ -344,9 +344,15 @@ export default function Agenda() {
   const deleteEvent = async (e, event) => {
     e.stopPropagation();
     if (!event?.id) return;
+    const prevEvents = events;
     setEvents(prev => prev.filter(ev => ev.id !== event.id));
     if (supabase && user) {
-      await supabase.from('events').delete().eq('id', event.id);
+      const { error } = await supabase.from('events').delete().eq('id', event.id);
+      if (error) {
+        console.error('Error borrando evento:', error);
+        setEvents(prevEvents);
+        setCalendarStatus('❌ No se pudo borrar el evento en la nube; se ha restaurado. Inténtalo de nuevo.');
+      }
     } else if (user) {
       // Modo demo: borrar también del localStorage si no era un evento efímero
       if (typeof event.id === 'number') {

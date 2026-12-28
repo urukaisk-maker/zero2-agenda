@@ -32,9 +32,12 @@ bash scripts/deploy-garuda.sh      # crea .env, compila y levanta todo
 ### ⚠️ Importante: variables de Supabase
 
 Vite **hornea** las variables `VITE_*` en el momento del **build**, no al arrancar el contenedor.
-Por eso `docker-compose.yml` las pasa como `build args`. `scripts/deploy-garuda.sh` rellena
-el `.env` con las credenciales públicas del proyecto **zero2-agenda** (`gjmuqbyervryfnobrkpx`).
-Si las cambias en `.env`, hay que **recompilar**:
+Por eso `docker-compose.yml` las pasa como `build args`. Las credenciales van en el
+`.env` (copiado desde `.env.example`): rellena `VITE_SUPABASE_URL` y
+`VITE_SUPABASE_ANON_KEY` con los valores de tu proyecto **zero2-agenda** (Supabase
+Dashboard → Project Settings → API). `scripts/deploy-garuda.sh` no trae ninguna
+credencial embebida y **falla** si faltan; también las toma de `frontend/.env.local`
+si están ahí. Si las cambias en `.env`, hay que **recompilar**:
 
 ```bash
 docker compose up -d --build

@@ -143,10 +143,10 @@ export default function Proyectos() {
     try {
       if (supabase && user) {
         const { data, error } = await supabase.from('projects').insert(payload).select();
-        if (!error && data?.[0]) {
-          setProjects((prev) => [data[0], ...prev]);
-          miha.setHappy(`¡Proyecto "${data[0].title}" creado! 🚀`);
-        }
+        if (error) throw error;
+        if (!data?.[0]) throw new Error('Supabase no devolvió la fila creada');
+        setProjects((prev) => [data[0], ...prev]);
+        miha.setHappy(`¡Proyecto "${data[0].title}" creado! 🚀`);
       } else {
         const localRow = { ...payload, id: `proj-${Date.now()}` };
         const updated = [localRow, ...projects];
@@ -165,18 +165,29 @@ export default function Proyectos() {
       });
       setShowForm(false);
     } catch (err) {
+      // No se limpia el formulario: el proyecto no se ha creado y se puede reintentar.
       console.error('Error creando proyecto:', err);
+      miha.setConcerned('❌ No se ha podido crear el proyecto en la nube. El formulario se ha conservado: inténtalo de nuevo.');
     }
   };
 
   const updateProject = async (projectId, patch) => {
+    const prevProjects = projects;
     const updated = projects.map((p) => (p.id === projectId ? { ...p, ...patch } : p));
     setProjects(updated);
     persistLocal(updated);
 
     if (supabase && user && !String(projectId).startsWith('local-') && !String(projectId).startsWith('proj-')) {
-      await supabase.from('projects').update(patch).eq('id', projectId);
+      const { error } = await supabase.from('projects').update(patch).eq('id', projectId);
+      if (error) {
+        console.error('Error actualizando proyecto:', error);
+        setProjects(prevProjects);
+        persistLocal(prevProjects);
+        miha.setConcerned('❌ No se pudo guardar el cambio en la nube; se ha restaurado el estado anterior.');
+        return false;
+      }
     }
+    return true;
   };
 
   const toggleSubtask = async (project, taskId) => {
@@ -190,17 +201,24 @@ export default function Proyectos() {
     const text = (newTaskInputs[project.id] || '').trim();
     if (!text) return;
     const nextTasks = [...(project.tasks || []), { id: `${Date.now()}`, text, done: false }];
-    await updateProject(project.id, { tasks: nextTasks });
-    setNewTaskInputs((prev) => ({ ...prev, [project.id]: '' }));
+    const ok = await updateProject(project.id, { tasks: nextTasks });
+    if (ok) setNewTaskInputs((prev) => ({ ...prev, [project.id]: '' }));
   };
 
   const deleteProject = async (projectId) => {
+    const prevProjects = projects;
     const updated = projects.filter((p) => p.id !== projectId);
     setProjects(updated);
     persistLocal(updated);
 
     if (supabase && user && !String(projectId).startsWith('local-') && !String(projectId).startsWith('proj-')) {
-      await supabase.from('projects').delete().eq('id', projectId);
+      const { error } = await supabase.from('projects').delete().eq('id', projectId);
+      if (error) {
+        console.error('Error borrando proyecto:', error);
+        setProjects(prevProjects);
+        persistLocal(prevProjects);
+        miha.setConcerned('❌ No se pudo borrar el proyecto en la nube; se ha restaurado. Inténtalo de nuevo.');
+      }
     }
   };
 
