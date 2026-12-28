@@ -4,13 +4,15 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 
-# Variables de Supabase: en Vite se "hornean" en tiempo de BUILD, no de ejecución.
+# Variables de Vite: se "hornean" en tiempo de BUILD, no de ejecución.
+# OJO: nunca VITE_LLM_API_KEY (quedaría en el JS público; la clave de IA vive
+# en el navegador de cada usuaria, ver lib/aiClient.js).
 ARG VITE_SUPABASE_URL=""
 ARG VITE_SUPABASE_ANON_KEY=""
-ARG VITE_API_URL=""
+ARG VITE_DEMO_MODE=""
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
-ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
 
 RUN npm run build
 

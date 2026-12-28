@@ -24,6 +24,8 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
+        // Inyectado por vite.config (define) en tiempo de build.
+        __BUILD_ID__: 'readonly',
       },
     },
     plugins: {

@@ -22,7 +22,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 // cachear nada para no interferir con el HMR)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
+    // ?v=<hash|timestamp de build>: cada despliegue trae un SW nuevo (ver
+    // public/sw.js y el define __BUILD_ID__ en vite.config.js).
+    navigator.serviceWorker.register(`/sw.js?v=${__BUILD_ID__}`).catch((err) => {
       console.warn('Service worker no disponible:', err);
     });
   });

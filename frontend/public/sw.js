@@ -3,8 +3,11 @@
 //   · Cross-origin (Supabase, Open-Meteo…): siempre red, nunca se cachea.
 //   · Navegaciones: red primero, fallback al shell cacheado (SPA).
 //   · Assets same-origin: cache-first con revalidación en segundo plano.
-// Al actualizar esta política, subir CACHE para invalidar la anterior.
-const CACHE = 'agenda-miha-v2';
+// La caché se versiona con el hash de build: main.jsx registra el SW como
+// /sw.js?v=<BUILD_ID>, así que cada despliegue instala una caché nueva y la
+// activación borra la anterior (sin tocar este archivo a mano).
+const BUILD_ID = new URL(self.location.href).searchParams.get('v') || 'v2';
+const CACHE = `agenda-miha-${BUILD_ID}`;
 
 const CORE = [
   '/',

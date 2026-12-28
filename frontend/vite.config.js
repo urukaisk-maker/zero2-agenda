@@ -1,7 +1,22 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// ID de build para versionar la caché del service worker (ver src/main.jsx y
+// public/sw.js): el short hash de git si hay repo; si no (p. ej. build en
+// Docker sin .git), la marca temporal del momento de compilar.
+function resolveBuildId() {
+  try {
+    return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim() || String(Date.now());
+  } catch {
+    return String(Date.now());
+  }
+}
+
 export default defineConfig({
+  define: {
+    __BUILD_ID__: JSON.stringify(resolveBuildId()),
+  },
   plugins: [react()],
   build: {
     rollupOptions: {
