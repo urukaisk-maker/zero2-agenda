@@ -1,31 +1,14 @@
-import React, { useState, useEffect, createContext, useContext, useRef } from 'react';
+import React, { useEffect, createContext, useContext, useRef } from 'react';
 import { useTheme as useThemeHook } from '../hooks/useTheme';
 
 const ThemeContext = createContext();
 
+// Fuente única de verdad del tema: el hook useTheme (hooks/useTheme.js).
+// El provider solo lo expone vía contexto; antes reimplementaba la misma
+// lógica (estado + localStorage + clase en body) duplicándola.
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'agenda-miha';
-  });
-
-  useEffect(() => {
-    localStorage.setItem('theme', theme);
-    document.body.className = `theme-${theme}`;
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(prev => {
-      if (prev === 'agenda-miha') return 'strelizia';
-      if (prev === 'strelizia') return 'dark';
-      return 'agenda-miha';
-    });
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  const value = useThemeHook();
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => {
