@@ -126,7 +126,7 @@ cat <<EOF
   🌸 Agenda Miha desplegada
 
      Abrir:        http://localhost:${port}
-     Dominio local: http://terror.urukais.com  (tras: bash scripts/setup-terror-domain.sh --hosts)
+     Dominio local: http://miha.es  (tras: bash scripts/setup-miha-domain.sh --hosts)
      Dominio público HTTPS: ver DEPLOY-GARUDA.md (DNS OVH + perfil public)
      Logs:         $DOCKER compose logs -f
      Parar:        $DOCKER compose down

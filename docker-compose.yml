@@ -17,11 +17,11 @@ services:
     networks:
       - zero2-net
 
-  # Reverse proxy HTTPS para terror.urukais.com (Let's Encrypt automático).
+  # Reverse proxy HTTPS para miha.es (Let's Encrypt automático).
   # No arranca por defecto: actívalo solo cuando el DNS de OVH apunte a esta
   # máquina y el router redirija 80/443 hacia ella:
   #   docker compose --profile public up -d
-  # Ver DEPLOY-GARUDA.md («Dominio terror.urukais.com»).
+  # Ver DEPLOY-GARUDA.md («Dominio miha.es»).
   caddy:
     image: caddy:2-alpine
     container_name: zero2-caddy

@@ -1,10 +1,10 @@
-# Reverse proxy público para terror.urukais.com (Garuda en casa/servidor).
+# Reverse proxy público para miha.es (Garuda en casa/servidor).
 # Solo se usa con el perfil `public` de Docker Compose:
 #   docker compose --profile public up -d
-# y con el DNS de OVH ya apuntando al host (A terror -> IP pública).
+# y con el DNS de OVH ya apuntando al host (A @ -> IP pública).
 # Caddy obtiene y renueva solo el certificado Let's Encrypt (puertos 80/443).
 
-terror.urukais.com {
+miha.es {
 	reverse_proxy frontend:80
 	encode gzip zstd
 
@@ -20,6 +20,6 @@ terror.urukais.com {
 	}
 }
 
-www.terror.urukais.com {
-redir https://terror.urukais.com{uri}
+www.miha.es {
+redir https://miha.es{uri}
 }
