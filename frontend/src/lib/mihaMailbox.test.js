@@ -160,7 +160,7 @@ describe('estado y webmail', () => {
     expect(getMailboxStatusLabel('desconocido')).toContain('Pendiente');
   });
 
-  it('apunta al webmail oficial de OVHcloud en español', () => {
-    expect(OVH_WEBMAIL_URL).toBe('https://www.ovhcloud.com/es/mail/');
+  it('apunta al login directo de Zimbra de OVH', () => {
+    expect(OVH_WEBMAIL_URL).toBe('https://zimbra1.mail.ovh.net/');
   });
 });

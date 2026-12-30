@@ -7,7 +7,7 @@
 // claves ni guarda la contraseña del buzón.
 
 export const MAILBOX_DOMAIN = 'miha.es';
-export const OVH_WEBMAIL_URL = 'https://www.ovhcloud.com/es/mail/';
+export const OVH_WEBMAIL_URL = 'https://zimbra1.mail.ovh.net/';
 
 // Titular único del buzón.
 export const MAILBOX_OWNER_NAME = 'Miha Casimiro Marín';

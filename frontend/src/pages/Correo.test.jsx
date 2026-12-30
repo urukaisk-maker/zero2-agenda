@@ -102,7 +102,7 @@ describe('Correo', () => {
     });
     expect(await screen.findByText('Tu buzón está activo')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Abrir mi correo en OVH/i }).getAttribute('href')).toBe(
-      'https://www.ovhcloud.com/es/mail/',
+      'https://zimbra1.mail.ovh.net/',
     );
   });
 
