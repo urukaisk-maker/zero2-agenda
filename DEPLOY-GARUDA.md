@@ -27,7 +27,8 @@ bash scripts/deploy-garuda.sh      # crea .env, compila y levanta todo
 > `sudo usermod -aG docker "$USER"` y vuelve a iniciar sesión.
 
 - Frontend (nginx + SPA): `http://localhost` (o el puerto de `HTTP_PORT` en `.env`)
-- Backend Express:        `http://localhost:3001` (la web lo llama vía `/api`)
+- Dominio local:          `http://miha.es` (tras el paso de hosts de abajo)
+- Sin backend propio: la app es 100 % Supabase (el antiguo backend se retiró).
 
 ### ⚠️ Importante: variables de Supabase
 
@@ -62,7 +63,10 @@ El proyecto `zero2-agenda` está `ACTIVE_HEALTHY` en `eu-west-1` y ya tiene las 
 
 El acceso es **solo con email y contraseña** (Google OAuth está desactivado a propósito).
 En Supabase → *Authentication → URL Configuration* ya están dados de alta
-`http://localhost`, `https://miha.es` y `https://*.vercel.app`.
+`http://localhost`, `https://miha.es` y `https://*.vercel.app`. Para el
+Garuda en casa añade también `http://miha.es/**`,
+`https://miha.es/**`, `http://www.miha.es/**` y
+`https://www.miha.es/**`.
 
 ### Comandos útiles
 
@@ -72,6 +76,51 @@ En Supabase → *Authentication → URL Configuration* ya están dados de alta
 | Logs en vivo | `docker compose logs -f` |
 | Parar | `docker compose down` |
 | Parar y borrar volúmenes | `docker compose down -v` |
+
+### Dominio `miha.es` en el Garuda de casa
+
+Dos modos (el script lo resume todo):
+
+```bash
+bash scripts/setup-miha-domain.sh          # ver el plan y los registros DNS
+bash scripts/setup-miha-domain.sh --check  # comprobar hosts/DNS/web
+```
+
+**A) Local / tu red (sin tocar el DNS público).** La web queda en el puerto
+`HTTP_PORT` (80 por defecto) y este mismo Garuda resuelve `miha.es` a sí
+mismo vía `/etc/hosts`:
+
+```bash
+bash scripts/deploy-garuda.sh                       # levanta la web
+bash scripts/setup-miha-domain.sh --hosts         # /etc/hosts -> 127.0.0.1
+# abre http://miha.es
+```
+
+Para abrirlo desde el móvil u otros equipos de casa, añade en sus
+`/etc/hosts` (o en el DNS del router) `<IP-LAN-DE-GARUDA> miha.es
+www.miha.es`.
+
+**B) Público por internet, con HTTPS automático (Caddy).**
+
+1. En **OVH → zona DNS de `miha.es`**, cambia el registro `A` del apex
+   (`@`) a tu IP pública (TTL 3600) y el `www` a `CNAME miha.es.` —sin tocar
+   los MX—. Tu IP pública: `curl -fsS https://ifconfig.me`.
+   > ⚠️ Hoy `miha.es` apunta a Vercel (`@ A 76.76.21.21`, `www` CNAME a
+   > Vercel). Al cambiar el DNS, la web pública deja Vercel y pasa a este
+   > Garuda: hazlo solo con el modo público ya probado en local.
+2. En el **router**, redirige TCP **80 y 443** a la IP LAN de Garuda (mejor
+   con IP fija reservada para Garuda en el router).
+3. Libera el 80/443 para Caddy en el `.env` y levanta el perfil público:
+
+   ```bash
+   grep -q '^HTTP_PORT=' .env && sed -i 's/^HTTP_PORT=.*/HTTP_PORT=8081/' .env || echo 'HTTP_PORT=8081' >> .env
+   sudo docker compose --profile public up -d --build
+   # abre https://miha.es (Caddy emite el certificado solo)
+   ```
+
+> Si tu operadora usa CG-NAT (IP pública `100.64.x.x` en el router), el
+> modo B no llegará desde fuera: usa el modo A en casa, o un túnel tipo
+> Cloudflare Tunnel / Tailscale Funnel apuntando a este mismo Garuda.
 
 ---
 
@@ -97,8 +146,8 @@ cd frontend && npm run build        # genera frontend/dist
 npx serve -s dist -l 3000
 ```
 
-> Para servir `dist` **y** el backend juntos necesitas un reverse proxy
-> (ver `frontend/nginx.conf`, que ya resuelve `/api` → `zero2-backend:3001`).
+> En modo público, Caddy (perfil `public`, ver arriba) hace de reverse
+> proxy HTTPS delante del nginx del frontend.
 
 ---
 
@@ -124,7 +173,8 @@ El repo ya trae `vercel.json` en la raíz. Solo:
 - [ ] `curl -I http://localhost` devuelve `200`
 - [ ] La portada `/portada` carga con animaciones sakura
 - [ ] Registro/login funciona (si usas Supabase, revisa Redirect URLs)
-- [ ] `curl http://localhost:3001/api/categories` devuelve JSON
+- [ ] `bash scripts/setup-miha-domain.sh --check` resuelve y responde
+- [ ] `curl -I https://miha.es` devuelve `200` (solo modo público)
 - [ ] `docker compose logs` sin errores repetidos
 
 ---

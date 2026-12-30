@@ -87,6 +87,7 @@ export default function Layout() {
     { path: '/dashboard', label: 'Inicio', icon: '🏠', customIcon: 'home-horns' },
     { path: '/diario', label: 'Diario', icon: '📒', customIcon: 'book-ribbon' },
     { path: '/agenda', label: 'Agenda', icon: '📅', customIcon: 'calendar-star' },
+    { path: '/correo', label: 'Correo', icon: '📬', customIcon: 'mail-star' },
     { path: '/cocina', label: 'Cocina', icon: '🍳', customIcon: 'pot-heart' },
     { path: '/peluqueria', label: 'Peluquería', icon: '✂️', customIcon: 'scissors-star' },
     { path: '/musica', label: 'Música', icon: '🎵', customIcon: 'music-note' },
@@ -215,6 +216,12 @@ export default function Layout() {
                 {item.customIcon === 'calendar-star' && (
                   <div className="relative">
                     <span>📅</span>
+                    <div className="absolute -top-1 -right-1 text-xs">⭐</div>
+                  </div>
+                )}
+                {item.customIcon === 'mail-star' && (
+                  <div className="relative">
+                    <span>📬</span>
                     <div className="absolute -top-1 -right-1 text-xs">⭐</div>
                   </div>
                 )}

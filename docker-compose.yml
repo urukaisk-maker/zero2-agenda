@@ -11,10 +11,38 @@ services:
     container_name: zero2-frontend
     restart: unless-stopped
     ports:
+      # Acceso directo local/LAN. En modo público (perfil caddy) pon
+      # HTTP_PORT=8081 en .env para no chocar con Caddy en el 80/443.
       - "${HTTP_PORT:-80}:80"
+    networks:
+      - zero2-net
+
+  # Reverse proxy HTTPS para miha.es (Let's Encrypt automático).
+  # No arranca por defecto: actívalo solo cuando el DNS de OVH apunte a esta
+  # máquina y el router redirija 80/443 hacia ella:
+  #   docker compose --profile public up -d
+  # Ver DEPLOY-GARUDA.md («Dominio miha.es»).
+  caddy:
+    image: caddy:2-alpine
+    container_name: zero2-caddy
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    ports:
+      - "${PUBLIC_HTTP_PORT:-80}:80"
+      - "${PUBLIC_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
       - zero2-net
 
 networks:
   zero2-net:
     driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

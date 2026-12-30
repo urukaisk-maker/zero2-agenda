@@ -54,6 +54,36 @@ describe('AuthContext (modo demo)', () => {
     expect(secondId).toBe(firstId);
   });
 
+  it('register demo de Miha prevé su buzón personal miha@miha.es', async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+
+    await act(async () => {
+      const res = await api.register('personal@correo.es', 'password123', 'Miha Casimiro Marín');
+      expect(res.success).toBe(true);
+    });
+    expect(api.user.user_metadata.miha_mailbox_localpart).toBe('miha');
+    expect(localStorage.getItem(`mihaMailbox:${api.user.id}`)).toContain('miha@miha.es');
+  });
+
+  it('register demo de otra persona NO reserva el buzón de Miha', async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+
+    await act(async () => {
+      const res = await api.register('lucia@correo.es', 'password123', 'Lucía Fernández');
+      expect(res.success).toBe(true);
+    });
+    expect(api.user.user_metadata.miha_mailbox_localpart).toBeUndefined();
+    expect(localStorage.getItem(`mihaMailbox:${api.user.id}`)).toBeNull();
+  });
+
   it('resetDemoData en demo borra los datos locales y recarga', async () => {
     render(
       <AuthProvider>

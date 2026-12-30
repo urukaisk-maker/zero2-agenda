@@ -11,3 +11,6 @@ frontend/dist/
 
 # Informes de cobertura (vitest)
 frontend/coverage/
+
+# CLI de Vercel (vercel link)
+.vercel/

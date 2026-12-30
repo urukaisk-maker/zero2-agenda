@@ -5,6 +5,8 @@
 // abandonaba los datos locales anteriores. Ahora el id se genera una vez y
 // vive en localStorage hasta que se reinician los datos demo.
 
+import { deriveMailboxLocalPart, isMihaMailboxOwner } from './mihaMailbox';
+
 export const MOCK_USER_ID_KEY = 'miha:mock-user-id';
 
 function resolveStorage(storage) {
@@ -41,13 +43,23 @@ export function getOrCreateDemoUserId(storage) {
 
 export function createPersistentMockUser(email, displayName = '', storage) {
   const cleanName = displayName?.trim() || '';
+  const fallbackName = email.split('@')[0];
+  const userMetadata = {
+    username: cleanName || fallbackName,
+    full_name: cleanName || fallbackName,
+    avatar_url: null,
+  };
+  const demoUserCandidate = { email, user_metadata: userMetadata };
   return {
     id: getOrCreateDemoUserId(storage),
     email,
     user_metadata: {
-      username: cleanName || email.split('@')[0],
-      full_name: cleanName || email.split('@')[0],
-      avatar_url: null,
+      ...userMetadata,
+      // El buzón @miha.es es solo de Miha Casimiro Marín: en modo demo solo
+      // se prevé su dirección en su cuenta (no se crea ningún buzón real).
+      ...(isMihaMailboxOwner(demoUserCandidate)
+        ? { miha_mailbox_localpart: deriveMailboxLocalPart(demoUserCandidate) }
+        : {}),
     },
     app_metadata: {},
     created_at: new Date().toISOString(),
