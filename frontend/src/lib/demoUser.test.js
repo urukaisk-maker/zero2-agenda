@@ -28,6 +28,7 @@ describe('demoUser (identidad demo persistente)', () => {
     expect(a.id).toBe(b.id);
     expect(a.id.startsWith('mock-user-')).toBe(true);
     expect(s.getItem(MOCK_USER_ID_KEY)).toBe(a.id);
+    expect(a.user_metadata.miha_mailbox_localpart).toBe('miha');
   });
 
   it('getOrCreateDemoUserId reutiliza el id ya guardado', () => {

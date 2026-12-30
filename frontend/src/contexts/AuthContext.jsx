@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase, isSupabaseAvailable, isDemoMode, SUPABASE_MISSING_MSG } from '../lib/supabase';
 import { useSeedData } from '../hooks/useSeedData';
 import { createPersistentMockUser, clearDemoLocalData } from '../lib/demoUser';
+import { deriveMailboxLocalPart, isMihaMailboxOwner } from '../lib/mihaMailbox';
+import { ensureMailboxProfile } from '../lib/mailboxService';
 import logger from '../lib/logger';
 
 const AuthContext = createContext();
@@ -18,6 +20,17 @@ export function AuthProvider({ children }) {
   // login, los datos demo guardados como events_<userId> se perderían).
   const createMockUser = (email, displayName = '') =>
     createPersistentMockUser(email, displayName);
+
+  // Comprobación del buzón personal de Miha una sola vez por sesión y solo
+  // para su cuenta (el correo @miha.es es solo para Miha Casimiro Marín).
+  const mailboxEnsureAttempted = useRef(new Set());
+  const scheduleMailboxEnsure = (account) => {
+    const accountId = account?.id;
+    if (!accountId || mailboxEnsureAttempted.current.has(accountId)) return;
+    if (!isMihaMailboxOwner(account)) return;
+    mailboxEnsureAttempted.current.add(accountId);
+    void ensureMailboxProfile(account);
+  };
 
   // Escuchar cambios en la autenticación
   useEffect(() => {
@@ -127,30 +140,40 @@ export function AuthProvider({ children }) {
           user: mockUser,
         }));
         setUser(mockUser);
+        scheduleMailboxEnsure(mockUser);
         return { success: true, message: 'Cuenta creada (modo desarrollo)' };
       }
 
+      // El buzón @miha.es es solo de Miha Casimiro Marín: si esta cuenta es
+      // la suya, su dirección personal (miha@miha.es) queda en metadatos.
+      const mailboxCandidate = {
+        email,
+        user_metadata: { full_name: cleanName, username: cleanName },
+      };
+      const isMailboxOwnerAccount = isMihaMailboxOwner(mailboxCandidate);
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: cleanName
-          ? {
-              data: {
-                full_name: cleanName,
-                username: cleanName,
-              },
-            }
-          : undefined,
+        options: {
+          data: {
+            ...(cleanName ? { full_name: cleanName, username: cleanName } : {}),
+            ...(isMailboxOwnerAccount
+              ? { miha_mailbox_localpart: deriveMailboxLocalPart(mailboxCandidate) }
+              : {}),
+          },
+        },
       });
 
       if (error) throw error;
       if (data?.session && data?.user) {
-        setUser({
+        const nextUser = {
           id: data.user.id,
           email: data.user.email,
           user_metadata: data.user.user_metadata || {},
           app_metadata: data.user.app_metadata || {},
-        });
+        };
+        setUser(nextUser);
+        scheduleMailboxEnsure(nextUser);
         return { success: true };
       }
       return { success: true, message: 'Revisa tu email para confirmar la cuenta' };

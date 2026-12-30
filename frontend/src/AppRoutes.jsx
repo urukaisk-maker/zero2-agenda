@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 const AnimeAuthPage = lazy(() => import('./pages/AnimeAuthPage'));
 const Diario = lazy(() => import('./pages/Diario'));
 const Agenda = lazy(() => import('./pages/Agenda'));
+const Correo = lazy(() => import('./pages/Correo'));
 const Cocina = lazy(() => import('./pages/Cocina'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Peluqueria = lazy(() => import('./pages/Peluqueria'));
@@ -106,6 +107,8 @@ export default function AppRoutes() {
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="diario" element={<Diario />} />
               <Route path="agenda" element={<Agenda />} />
+              <Route path="correo" element={<Correo />} />
+              <Route path="mail" element={<Correo />} />
               <Route path="cocina" element={<Cocina />} />
               <Route path="peluqueria" element={<Peluqueria />} />
               <Route path="musica" element={<Musica />} />
