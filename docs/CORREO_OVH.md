@@ -27,10 +27,9 @@ Flujo:
    Function `provision-mailbox` (claves de OVH solo en el servidor) comprueba
    que la sesión es la suya, busca el slot libre y crea la cuenta en OVH
    vía API v2 de Zimbra.
-3. Con el buzón activo, el botón «Abrir mi correo en OVH» lleva al webmail
-   oficial: <https://www.ovhcloud.com/es/mail/> (usuario =
-   `miha@miha.es` + contraseña del buzón; OVH puede pedirla dos veces,
-   primero en su webmail y después en Zimbra — es normal).
+3. Con el buzón activo, el botón «Abrir mi correo en OVH» lleva directo
+   al login de Zimbra: <https://zimbra1.mail.ovh.net/> (usuario =
+   `miha@miha.es` + contraseña del buzón).
 
 ## Slot Zimbra
 
