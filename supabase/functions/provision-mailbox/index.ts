@@ -43,6 +43,10 @@ const PROFILE_COLUMNS =
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://www.miha.es',
   'https://miha.es',
+  // Garuda en local sirve por HTTP vía /etc/hosts (sin TLS): la Agenda en
+  // http://miha.es también debe poder llamar a esta función.
+  'http://miha.es',
+  'http://www.miha.es',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ];
