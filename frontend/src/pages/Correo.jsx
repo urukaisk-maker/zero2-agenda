@@ -34,6 +34,7 @@ export default function Correo() {
   const [profile, setProfile] = useState(null);
   const [source, setSource] = useState('fallback');
   const [restricted, setRestricted] = useState(false);
+  const [provisioningWarning, setProvisioningWarning] = useState(null);
   const [setupMissing, setSetupMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState('');
@@ -65,6 +66,7 @@ export default function Correo() {
       setProfile(result.profile);
       setSource(result.source);
       setRestricted(Boolean(result.restricted));
+      setProvisioningWarning(result.provisioningWarning || null);
       setSetupMissing(Boolean(result.setupMissing));
       setLoading(false);
     };
@@ -93,6 +95,7 @@ export default function Correo() {
     setProfile(result.profile);
     setSource(result.source);
     setRestricted(Boolean(result.restricted));
+    setProvisioningWarning(result.provisioningWarning || null);
     setSetupMissing(Boolean(result.setupMissing));
   };
 
@@ -150,6 +153,7 @@ export default function Correo() {
       setProfile(result.profile);
       setSource(result.source || source);
       setRestricted(Boolean(result.restricted));
+      setProvisioningWarning(result.provisioningWarning || null);
       setSetupMissing(Boolean(result.setupMissing));
       if (result.profile?.mailbox_status === MAILBOX_STATUS.READY) {
         setNotice({ type: 'success', text: 'Tu buzón @miha.es está activo.' });
@@ -227,6 +231,15 @@ export default function Correo() {
           }`}
         >
           {notice.text}
+        </div>
+      )}
+
+      {provisioningWarning?.code === 'function_not_deployed' && (
+        <div className="mb-5 rounded-2xl border border-amber-400/50 bg-amber-500/15 px-4 py-3 text-sm text-amber-200">
+          <strong>Servicio de correo aún no conectado:</strong> falta desplegar la Edge Function{' '}
+          <code>provision-mailbox</code> en Supabase (con los secrets de OVH). Sigue los pasos 3–4 de{' '}
+          <code>docs/CORREO_OVH.md</code> en el repo y vuelve a esta página: tu dirección{' '}
+          {address} quedará sincronizada automáticamente con OVH.
         </div>
       )}
 

@@ -42,7 +42,9 @@ export function AuthProvider({ children }) {
         const mockUser = localStorage.getItem('mockUser');
         if (mockUser) {
           try {
-            setUser(JSON.parse(mockUser));
+            const restoredUser = JSON.parse(mockUser);
+            setUser(restoredUser);
+            scheduleMailboxEnsure(restoredUser);
           } catch {
             localStorage.removeItem('mockUser');
           }
@@ -56,12 +58,14 @@ export function AuthProvider({ children }) {
     // Obtener sesión actual
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        setUser({
+        const sessionUser = {
           id: session.user.id,
           email: session.user.email,
           user_metadata: session.user.user_metadata || {},
           app_metadata: session.user.app_metadata || {}
-        });
+        };
+        setUser(sessionUser);
+        scheduleMailboxEnsure(sessionUser);
       }
       setLoading(false);
     }).catch((err) => {
@@ -74,12 +78,14 @@ export function AuthProvider({ children }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (session?.user) {
-          setUser({
+          const sessionUser = {
             id: session.user.id,
             email: session.user.email,
             user_metadata: session.user.user_metadata || {},
             app_metadata: session.user.app_metadata || {}
-          });
+          };
+          setUser(sessionUser);
+          scheduleMailboxEnsure(sessionUser);
         } else {
           setUser(null);
         }
@@ -103,6 +109,7 @@ export function AuthProvider({ children }) {
           user: mockUser,
         }));
         setUser(mockUser);
+        scheduleMailboxEnsure(mockUser);
         return { success: true };
       }
 
@@ -113,12 +120,14 @@ export function AuthProvider({ children }) {
 
       if (error) throw error;
       if (data?.user) {
-        setUser({
+        const signedInUser = {
           id: data.user.id,
           email: data.user.email,
           user_metadata: data.user.user_metadata || {},
           app_metadata: data.user.app_metadata || {},
-        });
+        };
+        setUser(signedInUser);
+        scheduleMailboxEnsure(signedInUser);
       }
       return { success: true };
     } catch (error) {

@@ -14,7 +14,14 @@ Flujo:
 1. La cuenta de Miha es la registrada con el nombre de estilista
    **«Miha Casimiro Marín»** (o sirve fijar en el servidor el secret
    `MIHA_MAILBOX_OWNER_EMAIL` con el correo exacto de su cuenta de Agenda;
-   si se define, manda ese correo).
+   si se define, manda ese correo). En el registro, el campo Email viene
+   relleno con **`miha@miha.es`** —sustituye al correo externo que tuviera
+   la cuenta en la app—: con autoconfirmación activada en Supabase la
+   cuenta entra directa; si tu proyecto pide confirmar el correo antes de
+   entrar, crea primero el buzón en OVH (paso 1: cuenta `miha` en el slot
+   gratuito) y confirma desde el webmail, o registra la cuenta con un
+   correo externo y cambia luego su email de acceso cuando el buzón ya
+   exista. La contraseña de la Agenda y la del buzón son distintas.
 2. En **Correo** (solo visible útil para su cuenta), Miha crea la contraseña
    **propia del buzón** y pulsa «Activar mi correo @miha.es». La Edge
    Function `provision-mailbox` (claves de OVH solo en el servidor) comprueba
@@ -107,10 +114,14 @@ crear/desplegar `provision-mailbox` subiendo
 
 ## Paso 5 — Comprobar
 
-1. Entra con la cuenta de Miha Casimiro Marín (con ese nombre de estilista
-   en el registro, o con `MIHA_MAILBOX_OWNER_EMAIL` ya definido).
+1. Regístrate con `miha@miha.es` (viene prefijado en el formulario) y el
+   nombre de estilista **«Miha Casimiro Marín»** —o entra con su cuenta ya
+   existente si `MIHA_MAILBOX_OWNER_EMAIL` ya está definido con su correo—.
 2. Entra en **Correo**: debe verse `miha@miha.es` pendiente de activar.
-   (Con otra cuenta se ve «Solo para Miha Casimiro Marín».)
+   (Con otra cuenta se ve «Solo para Miha Casimiro Marín».) Al abrir la
+   página se sincroniza sola con OVH vía la Edge Function: si falta
+   desplegarla o faltan los secrets de OVH, verás el aviso ámbar con el
+   paso que falta, en vez de un fallo silencioso al activar.
 3. Crea la contraseña del buzón (10–64 caracteres, mayúscula, minúscula,
    número y carácter especial, sin acentos; distinta de la de la Agenda) y
    pulsa «Activar mi correo @miha.es».
@@ -154,8 +165,13 @@ crear/desplegar `provision-mailbox` subiendo
 ## Problemas frecuentes
 
 - **«Instalación pendiente» en Correo** → falta el paso 2 (tabla `profiles`).
-- **«El servicio de activación aún no está desplegado»** → falta el paso 4
-  (`supabase functions deploy provision-mailbox`).
+- **«Servicio de correo aún no conectado»** (aviso ámbar en Correo) →
+  falta el paso 4 (`supabase functions deploy provision-mailbox`) o algún
+  secret de OVH del paso 3/4.
+- **No llega la confirmación al registrarte con `miha@miha.es`** → todavía
+  no existe el buzón en OVH: créalo primero en la consola (paso 1, cuenta
+  `miha` en el slot gratuito) o registra la cuenta con un correo externo y
+  cambia el email de acceso después.
 - **«OVH aún no está configurado»** → falta algún secret del paso 3/4.
 - **«El correo @miha.es es solo para Miha Casimiro Marín»** → la sesión no
   es la de Miha: entra con su cuenta (nombre «Miha Casimiro Marín») o define

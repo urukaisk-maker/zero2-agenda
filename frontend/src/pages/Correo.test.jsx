@@ -106,6 +106,24 @@ describe('Correo', () => {
     );
   });
 
+  it('si falta desplegar la Edge Function, avisa en vez de fallar al activar', async () => {
+    mocks.loadMyMailbox.mockResolvedValueOnce({
+      profile: pendingProfile,
+      source: 'supabase',
+      setupMissing: false,
+      restricted: false,
+      provisioningWarning: {
+        code: 'function_not_deployed',
+        message: 'El servicio de activación de correo aún no está desplegado en Supabase',
+      },
+    });
+
+    render(<Correo />);
+
+    expect(await screen.findByText(/Servicio de correo aún no conectado/i)).toBeTruthy();
+    expect(screen.getByText('miha@miha.es')).toBeTruthy();
+  });
+
   it('para otra cuenta muestra que el buzón es solo de Miha y oculta el formulario', async () => {
     mocks.loadMyMailbox.mockResolvedValueOnce({
       profile: null,

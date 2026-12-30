@@ -97,13 +97,15 @@ function restrictedResult() {
 }
 
 // Carga el buzón personal de Miha si la sesión es suya.
-// Devuelve { profile, source, setupMissing, restricted }.
+// Devuelve { profile, source, setupMissing, restricted, provisioningWarning }.
 // - Si ya hay fila en `profiles` para esta cuenta, se muestra tal cual.
 // - Si no la hay y la cuenta no es la de Miha Casimiro Marín, el correo
 //   está restringido (no se muestra dirección ni formulario).
-// - Si es Miha y aún no hay fila, se muestra su dirección prevista; la fila
-//   la creará la Edge Function al activar (el navegador no inserta).
-export async function loadMyMailbox(user) {
+// - Si es Miha y aún no hay fila, se intenta sincronizar con la Edge
+//   Function (syncWithServer): si está desplegada crea la fila y reconcilia
+//   el estado con OVH; si no, se muestra su dirección prevista y el aviso
+//   correspondiente (provisioningWarning) en vez de fallar en silencio.
+export async function loadMyMailbox(user, { syncWithServer = true } = {}) {
   if (!user) return { profile: null, source: 'fallback', setupMissing: false, restricted: false };
 
   if (isDemoMailboxUser(user)) {
@@ -155,6 +157,26 @@ export async function loadMyMailbox(user) {
     }
 
     if (!isMihaMailboxOwner(user)) return restrictedResult();
+    if (syncWithServer) {
+      const synced = await invokeProvisionMailbox(user, { action: 'sync_status' });
+      if (synced.profile) {
+        return {
+          profile: synced.profile,
+          source: 'supabase',
+          setupMissing: synced.code === 'setup_missing',
+          restricted: false,
+          provisioningWarning:
+            synced.code === 'setup_missing' ? { code: synced.code, message: synced.message } : null,
+        };
+      }
+      return {
+        profile: fallbackProfile(user),
+        source: 'supabase',
+        setupMissing: false,
+        restricted: false,
+        provisioningWarning: { code: synced.code, message: synced.message },
+      };
+    }
     return { profile: fallbackProfile(user), source: 'supabase', setupMissing: false, restricted: false };
   } catch (error) {
     logger.warn('[miha] Error cargando el buzón de Miha:', error?.message || error);
@@ -244,8 +266,20 @@ export async function resetMailboxPassword(user, mailboxPassword) {
 export async function syncMailboxStatus(user) {
   if (isDemoMailboxUser(user)) return loadMyMailbox(user);
   const result = await invokeProvisionMailbox(user, { action: 'sync_status' });
-  if (result.profile) return { profile: result.profile, source: 'supabase', setupMissing: false };
-  return loadMyMailbox(user);
+  if (result.profile) {
+    return {
+      profile: result.profile,
+      source: 'supabase',
+      setupMissing: result.code === 'setup_missing',
+      restricted: false,
+      provisioningWarning: result.code === 'setup_missing' ? { code: result.code, message: result.message } : null,
+    };
+  }
+  const loaded = await loadMyMailbox(user, { syncWithServer: false });
+  return {
+    ...loaded,
+    provisioningWarning: loaded.provisioningWarning || { code: result.code, message: result.message },
+  };
 }
 
 export { MAILBOX_DOMAIN };

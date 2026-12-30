@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import ConfigBanner from '../components/ConfigBanner';
+import { MAILBOX_OWNER_ADDRESS } from '../lib/mihaMailbox';
 
 const ANIME_MOODS = {
   sakura: {
@@ -301,7 +302,9 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
 
   const [isRegister, setIsRegister] = useState(initialRegister);
   const [stylistName, setStylistName] = useState('');
-  const [email, setEmail] = useState('');
+  // El correo de la Agenda es el buzón personal de Miha: en el registro se
+  // propone miha@miha.es (se puede cambiar si la cuenta aún es externa).
+  const [email, setEmail] = useState(initialRegister ? MAILBOX_OWNER_ADDRESS : '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState('');
@@ -816,7 +819,7 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                         onBlur={() => setFocusedField('')}
                         onChange={(e) => setStylistName(e.target.value)}
                         className="!mb-0 w-full px-4 py-2.5 bg-[#0b0618]/90 border border-purple-500/45 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-pink-400"
-                        placeholder="Ej: Miha Casimiro"
+                        placeholder="Ej: Miha Casimiro Marín"
                       />
                     </motion.div>
                   )}
@@ -834,8 +837,21 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                     onChange={(e) => setEmail(e.target.value)}
                     className="!mb-0 w-full px-4 py-2.5 bg-[#0b0618]/90 border border-purple-500/45 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-pink-400"
                     required
-                    placeholder="miha@miha.es"
+                    placeholder={MAILBOX_OWNER_ADDRESS}
                   />
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-purple-200/75">
+                    {isRegister ? (
+                      <>
+                        Tu buzón personal <strong className="text-pink-200">{MAILBOX_OWNER_ADDRESS}</strong>:
+                        úsalo como correo de la Agenda y actívalo después en la sección Correo.
+                      </>
+                    ) : (
+                      <>
+                        Tu correo <strong className="text-pink-200">{MAILBOX_OWNER_ADDRESS}</strong> abre tu
+                        Agenda y tu buzón (sección Correo).
+                      </>
+                    )}
+                  </p>
                 </div>
 
                 <div>
@@ -904,7 +920,11 @@ export default function AnimeAuthPage({ initialRegister = false, previewMode = f
                 <button
                   type="button"
                   onClick={() => {
-                    setIsRegister((v) => !v);
+                    const nextIsRegister = !isRegister;
+                    setIsRegister(nextIsRegister);
+                    if (nextIsRegister) {
+                      setEmail((current) => (current.trim() ? current : MAILBOX_OWNER_ADDRESS));
+                    }
                     setError('');
                     setInfoMessage('');
                   }}
