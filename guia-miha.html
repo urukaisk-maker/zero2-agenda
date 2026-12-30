@@ -90,6 +90,17 @@
   }
   .badge a{color:var(--pink);text-decoration:none}
   .badge a:hover{text-decoration:underline}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
+  .btn-big{
+    text-decoration:none;font-family:"Baloo 2",sans-serif;font-weight:700;font-size:1.08rem;
+    color:#fff;padding:13px 24px;border-radius:999px;
+    box-shadow:0 8px 20px rgba(219,39,119,.32);
+    transition:transform .15s ease, filter .15s ease;
+  }
+  .btn-big:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.07)}
+  .btn-app{background:linear-gradient(135deg,var(--pink),var(--lavender))}
+  .btn-mail{background:linear-gradient(135deg,#38bdf8,var(--lavender))}
+  .btn-web{background:linear-gradient(135deg,#f59e0b,var(--pink))}
   .sparkle{display:inline-block;animation:twinkle 1.6s ease-in-out infinite}
   @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.35) rotate(20deg)}}
 
@@ -216,6 +227,11 @@
       <span class="badge">🌐 <a href="https://www.miha.es" target="_blank" rel="noopener">www.miha.es</a></span>
       <span class="badge">📅 Diciembre 2026</span>
       <span class="badge">🎁 Un regalo para ti</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn-big btn-app" href="https://www.miha.es" target="_blank" rel="noopener">🚀 Abrir mi Agenda</a>
+      <a class="btn-big btn-mail" href="https://www.miha.es/correo" target="_blank" rel="noopener">✉️ Ir a mi Correo</a>
+      <a class="btn-big btn-web" href="https://www.ovhcloud.com/es/mail/" target="_blank" rel="noopener">📬 Webmail OVH</a>
     </div>
   </header>
 
