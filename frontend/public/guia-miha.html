@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tu Agenda Miha 💖 Guía rápida para estrenarla</title>
+<meta name="description" content="Guía rápida y bonita de la Agenda de Miha Casimiro Marín: calendario, secciones, correo miha@miha.es y trucos importantes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Quicksand:wght@400;500;600;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink:#ff6fae;
+    --pink-soft:#ffc2dd;
+    --lavender:#a78bfa;
+    --sky:#7dd3fc;
+    --cream:#fff8fc;
+    --ink:#4a254f;
+    --ink-soft:#7a557f;
+    --card:#ffffff;
+    --warn-bg:#fff3cd;
+    --warn-border:#f5c542;
+    --ok:#1f9d63;
+    --shadow:0 10px 30px rgba(219,39,119,.16);
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Quicksand","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 20%, rgba(255,194,221,.55) 0 90px, transparent 91px),
+      radial-gradient(circle at 88% 12%, rgba(167,139,250,.35) 0 120px, transparent 121px),
+      radial-gradient(circle at 80% 85%, rgba(125,211,252,.30) 0 110px, transparent 111px),
+      linear-gradient(160deg,#ffe4f1 0%,#f3e8ff 45%,#e0f2fe 100%);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* ---------- Pétalos de sakura ---------- */
+  #petals{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .petal{
+    position:absolute;top:-40px;
+    background:linear-gradient(135deg,#ffd3e8,#ff9ec6);
+    border-radius:80% 0 80% 0;
+    opacity:.75;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    0%{transform:translate3d(0,-5vh,0) rotate(0deg)}
+    50%{transform:translate3d(var(--sway),48vh,0) rotate(220deg)}
+    100%{transform:translate3d(calc(var(--sway) * -1),108vh,0) rotate(430deg)}
+  }
+  .wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:28px 18px 70px}
+
+  /* ---------- Cabecera ---------- */
+  header{
+    position:relative;text-align:center;
+    background:rgba(255,255,255,.82);
+    border:3px solid #fff;
+    border-radius:32px;
+    box-shadow:var(--shadow);
+    padding:38px 22px 30px;
+    margin-top:18px;
+    backdrop-filter:blur(6px);
+  }
+  .tape{
+    position:absolute;width:150px;height:30px;
+    background:repeating-linear-gradient(45deg,rgba(255,160,200,.85) 0 10px,rgba(255,190,220,.85) 10px 20px);
+    opacity:.85;border-radius:3px;
+    box-shadow:0 2px 6px rgba(0,0,0,.08);
+  }
+  .tape.l{top:-14px;left:26px;transform:rotate(-6deg)}
+  .tape.r{top:-14px;right:26px;transform:rotate(5deg);background:repeating-linear-gradient(45deg,rgba(167,139,250,.8) 0 10px,rgba(196,181,253,.8) 10px 20px)}
+  .jp{font-family:"Mochiy Pop One","Baloo 2",sans-serif;color:var(--pink);letter-spacing:.35em;font-size:.95rem;margin:0 0 6px}
+  h1{
+    font-family:"Baloo 2","Quicksand",sans-serif;
+    font-size:clamp(2rem,6vw,3.4rem);
+    margin:0 0 8px;line-height:1.08;
+    background:linear-gradient(90deg,var(--pink),var(--lavender),#38bdf8);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{font-size:1.12rem;font-weight:600;color:var(--ink-soft);margin:0 auto 16px;max-width:640px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .badge{
+    background:#fff;border:2px solid var(--pink-soft);color:var(--ink);
+    padding:6px 14px;border-radius:999px;font-weight:700;font-size:.92rem;
+    box-shadow:0 3px 8px rgba(219,39,119,.10);
+  }
+  .badge a{color:var(--pink);text-decoration:none}
+  .badge a:hover{text-decoration:underline}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
+  .btn-big{
+    text-decoration:none;font-family:"Baloo 2",sans-serif;font-weight:700;font-size:1.08rem;
+    color:#fff;padding:13px 24px;border-radius:999px;
+    box-shadow:0 8px 20px rgba(219,39,119,.32);
+    transition:transform .15s ease, filter .15s ease;
+  }
+  .btn-big:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.07)}
+  .btn-app{background:linear-gradient(135deg,var(--pink),var(--lavender))}
+  .btn-mail{background:linear-gradient(135deg,#38bdf8,var(--lavender))}
+  .btn-web{background:linear-gradient(135deg,#f59e0b,var(--pink))}
+  .sparkle{display:inline-block;animation:twinkle 1.6s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.35) rotate(20deg)}}
+
+  /* ---------- Navegación rápida ---------- */
+  nav.chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:26px 0 6px}
+  nav.chips a{
+    text-decoration:none;font-weight:700;font-size:.95rem;color:#fff;
+    background:linear-gradient(135deg,var(--pink),var(--lavender));
+    padding:9px 16px;border-radius:999px;box-shadow:0 5px 14px rgba(219,39,119,.25);
+    transition:transform .15s ease;
+  }
+  nav.chips a:hover{transform:translateY(-2px) rotate(-1deg)}
+
+  /* ---------- Tarjetas ---------- */
+  section.card{
+    position:relative;
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    border:2px solid #ffe3f0;
+    padding:30px 26px 24px;
+    margin:34px 0;
+  }
+  section.card::before{
+    content:"";position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    width:130px;height:26px;border-radius:3px;opacity:.8;
+    background:repeating-linear-gradient(45deg,rgba(125,211,252,.75) 0 10px,rgba(186,230,253,.75) 10px 20px);
+  }
+  section.card:nth-of-type(even){transform:rotate(.4deg)}
+  section.card:nth-of-type(odd){transform:rotate(-.4deg)}
+  h2{
+    font-family:"Baloo 2",sans-serif;font-size:1.65rem;margin:2px 0 4px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:38px;height:38px;border-radius:50%;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--pink),var(--lavender));color:#fff;font-size:1.1rem;
+    box-shadow:0 4px 10px rgba(219,39,119,.3);
+  }
+  h2 .jp2{font-family:"Mochiy Pop One",sans-serif;font-size:.8rem;color:var(--lavender);letter-spacing:.2em;margin-left:auto}
+  p{line-height:1.65;margin:10px 0}
+  ul{line-height:1.7;margin:8px 0;padding-left:22px}
+  li::marker{color:var(--pink)}
+  strong{color:#b3126f}
+  code,.mono{
+    font-family:ui-monospace,"Cascadia Code",Consolas,monospace;
+    background:#fdf0f7;border:1px solid #fbcfe8;color:#9d174d;
+    padding:1px 7px;border-radius:8px;font-size:.93em;font-weight:700;
+  }
+  a{color:#db2777;font-weight:700}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+  .mini{
+    background:linear-gradient(180deg,#fff7fb,#fff);
+    border:2px dashed var(--pink-soft);border-radius:18px;padding:16px 18px;
+  }
+  .mini h3{margin:0 0 6px;font-family:"Baloo 2",sans-serif;font-size:1.08rem}
+  .mini p{margin:0;font-size:.96rem}
+
+  .warn{
+    background:var(--warn-bg);border:2px solid var(--warn-border);
+    border-radius:16px;padding:14px 18px;margin:16px 0;
+  }
+  .warn p{margin:4px 0}
+  .ok{
+    background:#e9f9f1;border:2px solid #7fd6a8;border-radius:16px;
+    padding:14px 18px;margin:16px 0;
+  }
+  .ok p{margin:4px 0}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.97rem}
+  th,td{border:2px solid #fbcfe8;padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:linear-gradient(90deg,#ffe4f1,#ede9fe);font-family:"Baloo 2",sans-serif}
+  tr:nth-child(even) td{background:#fff7fb}
+
+  .checklist{list-style:none;padding:0;margin:14px 0}
+  .checklist li{
+    background:#fff7fb;border:2px solid #fbcfe8;border-radius:14px;
+    padding:11px 14px;margin:9px 0;display:flex;gap:12px;align-items:flex-start;
+  }
+  .checklist input{width:21px;height:21px;margin-top:2px;accent-color:var(--pink);flex:0 0 auto;cursor:pointer}
+  .checklist label{cursor:pointer;line-height:1.5}
+  .checklist input:checked + label{text-decoration:line-through;color:var(--ink-soft)}
+
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  button.print{
+    font-family:"Baloo 2",sans-serif;font-size:1rem;cursor:pointer;
+    color:#fff;border:none;border-radius:999px;padding:11px 22px;
+    background:linear-gradient(135deg,var(--pink),var(--lavender));
+    box-shadow:0 6px 16px rgba(219,39,119,.3);
+  }
+  button.print:hover{filter:brightness(1.06)}
+
+  footer{
+    text-align:center;margin-top:44px;color:var(--ink-soft);font-weight:600;
+  }
+  footer .heart{color:var(--pink)}
+
+  @media (max-width:560px){
+    section.card{padding:26px 16px 18px}
+    .tape{width:105px}
+  }
+  @media print{
+    #petals,nav.chips,.btnrow{display:none!important}
+    body{background:#fff}
+    section.card{box-shadow:none;transform:none!important;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div id="petals" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="tape l" aria-hidden="true"></div>
+    <div class="tape r" aria-hidden="true"></div>
+    <p class="jp">ミハ の アジェンダ</p>
+    <h1>¡Hola, Miha! <span class="sparkle">💖</span></h1>
+    <p class="subtitle">Tu Agenda ya está lista para estrenar: calendario, diario, salón, música, proyectos… ¡y tu propio correo <strong>miha@miha.es</strong>! Aquí tienes todo lo importante, explicado fácil.</p>
+    <div class="badges">
+      <span class="badge">✉️ <a href="mailto:miha@miha.es">miha@miha.es</a></span>
+      <span class="badge">🌐 <a href="http://www.miha.es" target="_blank" rel="noopener">www.miha.es</a></span>
+      <span class="badge">📅 Diciembre 2026</span>
+      <span class="badge">🎁 Un regalo para ti</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn-big btn-app" href="http://www.miha.es" target="_blank" rel="noopener">🚀 Abrir mi Agenda</a>
+      <a class="btn-big btn-mail" href="http://www.miha.es/correo" target="_blank" rel="noopener">✉️ Ir a mi Correo</a>
+      <a class="btn-big btn-web" href="https://www.ovhcloud.com/es/mail/" target="_blank" rel="noopener">📬 Webmail OVH</a>
+    </div>
+  </header>
+
+  <nav class="chips" aria-label="Ir a una sección">
+    <a href="#cuenta">🔐 Tu cuenta</a>
+    <a href="#calendario">📅 Calendario</a>
+    <a href="#diaadia">🌸 Tu día a día</a>
+    <a href="#salon">💇‍♀️ Salón</a>
+    <a href="#correo">✉️ Tu correo</a>
+    <a href="#trucos">✨ Trucos</a>
+    <a href="#checklist">✅ Primer día</a>
+  </nav>
+
+  <!-- 1. CUENTA -->
+  <section class="card" id="cuenta">
+    <h2><span class="num">1</span> Tu cuenta: entra con tu correo <span class="jp2">アカウント</span></h2>
+    <p>Tu Agenda es personal: entras con <code>miha@miha.es</code> y tu contraseña de la Agenda. Todo lo que guardes (eventos, notas, recetas, clientas…) queda en **tu cuenta**, así que puedes abrirla desde casa o desde el móvil y verás lo mismo.</p>
+    <div class="warn">
+      <p><strong>⚠️ Importante — tienes dos contraseñas distintas:</strong></p>
+      <p>🔸 <strong>Contraseña de la Agenda</strong> → para entrar en la app (<code>miha@miha.es</code>).</p>
+      <p>🔸 <strong>Contraseña del buzón</strong> → para leer tus correos en el webmail de OVH.</p>
+      <p>Pueden ser iguales si tú quieres, pero son dos puertas distintas. No las compartas por chats con nadie; si se te olvida la de la Agenda, se puede restablecer, y la del buzón se cambia desde la sección <a href="#correo">Correo</a>.</p>
+    </div>
+    <div class="ok">
+      <p><strong>💡 Truco:</strong> en el móvil, abre <a href="http://www.miha.es" target="_blank" rel="noopener">www.miha.es</a> con Chrome y elige <em>“Añadir a la pantalla principal”</em>: tendrás la Agenda como una app más, con su icono.</p>
+    </div>
+  </section>
+
+  <!-- 2. CALENDARIO -->
+  <section class="card" id="calendario">
+    <h2><span class="num">2</span> Calendario: tu semana, a golpe de vista <span class="jp2">カレンダー</span></h2>
+    <p>En <strong>Agenda</strong> ves tu vida en vistas de <strong>Semana</strong> o <strong>Mes</strong>, con los botones <em>Anterior · Hoy · Siguiente</em> para moverte. Toca un día para crear un evento con hora, y usa la ✕ para borrarlo si te equivocas.</p>
+    <div class="grid">
+      <div class="mini">
+        <h3>📤 Exportar / importar .ics</h3>
+        <p>Con <strong>Exportar .ics</strong> descargas todo tu calendario en un archivo: perfecto para hacer una copia de seguridad o pasarlo a Google Calendar o al iPhone. Con <strong>Importar .ics</strong> vuelves a meter un archivo así en tu Agenda.</p>
+      </div>
+      <div class="mini">
+        <h3>📅 Botón de Google en cada evento</h3>
+        <p>El botón <strong>Google</strong> de cada evento te lleva directo a Google Calendar con ese evento ya rellenado, listo para guardar allí también.</p>
+      </div>
+      <div class="mini">
+        <h3>🎉 Festivos de España</h3>
+        <p>El botón <strong>Festivos España</strong> añade los festivos del año en el que estás (navidades, Reyes, Semana Santa… calculados automáticamente). Si ya los tienes, te lo dice y no duplica nada.</p>
+      </div>
+      <div class="mini">
+        <h3>⏳ Pomodoro “Trabajo”</h3>
+        <p>El temporizador de abajo son ciclos de <strong>25 minutos</strong> de concentración: ▶ empieza, ↺ reinicia, y cuenta tus sesiones completadas. Ideal para estudiar o acabar cosas del salón sin distracciones.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DÍA A DÍA -->
+  <section class="card" id="diaadia">
+    <h2><span class="num">3</span> Tu día a día, en un vistazo <span class="jp2">毎日</span></h2>
+    <ul>
+      <li><strong>🏠 Inicio / Dashboard:</strong> el resumen de tu día: lo que tienes hoy, tareas y accesos rápidos.</li>
+      <li><strong>📓 Diario:</strong> escribe cómo te sientes, ideas, planes… Solo lo ves tú.</li>
+      <li><strong>🍳 Cocina:</strong> guarda recetas con ingredientes y pasos, y planifica el menú de la semana.</li>
+      <li><strong>🎯 Proyectos:</strong> tus metas con sus tareas; marca cada tarea como hecha al completarla.</li>
+      <li><strong>🎵 Música:</strong> tu rincón para canciones y playlists.</li>
+      <li><strong>✈️ Viajes y deseos:</strong> la lista de sitios que sueñas visitar y caprichos por cumplir.</li>
+    </ul>
+    <p>Todo se guarda solo al instante en tu cuenta. Si cierras la pestaña y vuelves otro día, seguirá ahí.</p>
+  </section>
+
+  <!-- 4. SALÓN -->
+  <section class="card" id="salon">
+    <h2><span class="num">4</span> Salón y estilo <span class="jp2">サロン</span></h2>
+    <div class="grid">
+      <div class="mini">
+        <h3>💇‍♀️ Peluquería</h3>
+        <p>Ficha de cada clienta: servicio, fórmula (color, oxidante, tiempos…), porosidad y notas de cada visita, para que la próxima vez sea perfecta.</p>
+      </div>
+      <div class="mini">
+        <h3>📸 Lookbook</h3>
+        <p>Tu portfolio: guarda los looks que te encantan (como el nuevo look de <code>miha.es</code>) y úsalos de inspiración.</p>
+      </div>
+      <div class="mini">
+        <h3>💰 Caja del salón</h3>
+        <p>Apunta ingresos y gastos del salón y controla el stock de productos para que no falte de nada.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CORREO -->
+  <section class="card" id="correo">
+    <h2><span class="num">5</span> Tu correo: <code>miha@miha.es</code> <span class="jp2">メール</span></h2>
+    <p>Tienes buzón propio en <code>miha@miha.es</code>, activo en OVH. En la sección <strong>Correo</strong> de la Agenda puedes ver su estado y pulsa <strong>sincronizar</strong> para comprobarlo: debe salir como <strong>listo/activo</strong>.</p>
+    <div class="grid">
+      <div class="mini">
+        <h3>📬 Leer el correo</h3>
+        <p>Entra en el webmail de OVH: <a href="https://www.ovhcloud.com/es/mail/" target="_blank" rel="noopener">www.ovhcloud.com/es/mail/</a> con <code>miha@miha.es</code> y la <strong>contraseña del buzón</strong>. A veces pide las credenciales dos veces (webmail + buzón): es normal.</p>
+      </div>
+      <div class="mini">
+        <h3>📤 Enviar un correo</h3>
+        <p>Desde el webmail: <em>Nuevo mensaje</em>, escribe la dirección, asunto y texto, y envía. Para adjuntar tu calendario: exporta el <code>.ics</code> en la Agenda y adjúntalo al correo.</p>
+      </div>
+      <div class="mini">
+        <h3>🔑 Cambiar tu contraseña del buzón</h3>
+        <p>La contraseña del buzón se crea/cambia desde la Agenda (sección Correo) o desde el Manager de OVH. Nunca se guarda dentro de la Agenda: viaja una sola vez al servidor y desaparece.</p>
+      </div>
+    </div>
+    <div class="warn">
+      <p><strong>⚠️ Solo para ti:</strong> <code>miha@miha.es</code> es tu buzón personal. Nadie más puede activarlo ni leerlo desde la Agenda: si otra cuenta entra, verá que el correo está restringido a Miha Casimiro Marín. Y ojo: cuando te registraste en la Agenda, el correo de confirmación (si lo pedía) llegó a este mismo buzón.</p>
+    </div>
+  </section>
+
+  <!-- 6. TRUCOS -->
+  <section class="card" id="trucos">
+    <h2><span class="num">6</span> Trucos importantes <span class="jp2">ヒント</span></h2>
+    <table>
+      <tr><th style="width:38%">¿Dónde se guarda…?</th><th>¿Dónde está?</th></tr>
+      <tr><td>Eventos, diario, recetas, clientas, proyectos…</td><td>En tu cuenta <code>miha@miha.es</code> en la nube: se ve igual en el ordenador de casa y en el móvil.</td></tr>
+      <tr><td>Tus correos</td><td>En tu buzón OVH <code>miha@miha.es</code> (webmail).</td></tr>
+      <tr><td>Clave de Miha IA (si la usas)</td><td>Solo dentro de tu navegador: no se sube a ningún servidor. Si cambias de navegador, vuelve a pegarla en Ajustes.</td></tr>
+    </table>
+    <ul>
+      <li><strong>¿Algo se ve viejo o raro tras una actualización?</strong> Recarga fuerte con <code>Ctrl+Shift+R</code>. La app se actualiza sola en el siguiente uso.</li>
+      <li><strong>¿Un botón no responde?</strong> Comprueba que has iniciado sesión: casi todo necesita tu sesión abierta.</li>
+      <li><strong>Seguridad:</strong> cierra sesión si usas un ordenador compartido, y no compartas contraseñas por chat.</li>
+      <li><strong>Copia de seguridad:</strong> de vez en cuando pulsa <em>Exportar .ics</em> y guarda el archivo: es tu calendario en un fichero.</li>
+      <li><strong>Si la Agenda va lenta sin wifi:</strong> está preparada para funcionar sin conexión con los datos ya cargados; al volver la red, todo se sincroniza.</li>
+    </ul>
+  </section>
+
+  <!-- 7. CHECKLIST -->
+  <section class="card" id="checklist">
+    <h2><span class="num">7</span> Tu primer día: comprueba esto ✅ <span class="jp2">チェック</span></h2>
+    <ul class="checklist" id="checklist">
+      <li><input type="checkbox" id="c1"><label for="c1">Entré en la Agenda con <code>miha@miha.es</code> desde el ordenador y desde el móvil.</label></li>
+      <li><input type="checkbox" id="c2"><label for="c2">Creé un evento de prueba en el calendario y lo encontré en Semana y en Mes.</label></li>
+      <li><input type="checkbox" id="c3"><label for="c3">Probé el botón <strong>Google</strong> de un evento y el temporizador Pomodoro (25:00).</label></li>
+      <li><input type="checkbox" id="c4"><label for="c4">Exporté el calendario (.ics) y lo guardé.</label></li>
+      <li><input type="checkbox" id="c5"><label for="c5">Escribí una nota en el Diario y la encontré al volver a entrar.</label></li>
+      <li><input type="checkbox" id="c6"><label for="c6">En <strong>Correo</strong>, el buzón <code>miha@miha.es</code> sale como listo al sincronizar.</label></li>
+      <li><input type="checkbox" id="c7"><label for="c7">Entré al webmail de OVH y me envié un correo de prueba a mí misma.</label></li>
+      <li><input type="checkbox" id="c8"><label for="c8">Añadí la Agenda a la pantalla principal del móvil.</label></li>
+    </ul>
+    <div class="btnrow">
+      <button class="print" type="button" onclick="window.print()">🖨️ Imprimir / guardar esta guía</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>Hecha con <span class="heart">💖</span> para <strong>Miha Casimiro Marín</strong> · <code>miha@miha.es</code> · <a href="http://www.miha.es" target="_blank" rel="noopener">www.miha.es</a></p>
+    <p>Si algo falla, recarga la página (Ctrl+Shift+R)… y si sigue, avisa a tu padre 😄</p>
+  </footer>
+
+</div>
+
+<script>
+  // Pétalos de sakura cayendo (decoración)
+  (function () {
+    var box = document.getElementById('petals');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !box) return;
+    for (var i = 0; i < 26; i++) {
+      var p = document.createElement('span');
+      p.className = 'petal';
+      var size = 9 + Math.random() * 13;
+      p.style.width = size + 'px';
+      p.style.height = size * 0.82 + 'px';
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.setProperty('--sway', (Math.random() * 120 - 60) + 'px');
+      p.style.animationDuration = (9 + Math.random() * 10) + 's';
+      p.style.animationDelay = (-Math.random() * 18) + 's';
+      p.style.opacity = 0.35 + Math.random() * 0.45;
+      box.appendChild(p);
+    }
+  })();
+
+  // Checklist persistente en este navegador
+  (function () {
+    var KEY = 'guia-miha-checklist';
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('#checklist input[type="checkbox"]'));
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+    boxes.forEach(function (cb) {
+      if (saved[cb.id]) cb.checked = true;
+      cb.addEventListener('change', function () {
+        saved[cb.id] = cb.checked;
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  })();
+</script>
+</body>
+</html>
