@@ -91,8 +91,8 @@ export default function AppRoutes() {
           <Routes>
             {/* Rutas de acceso, registro y portada anime */}
             <Route path="/login" element={<AnimeAuthPage />} />
-            <Route path="/registro" element={<AnimeAuthPage initialRegister={true} />} />
-            <Route path="/register" element={<AnimeAuthPage initialRegister={true} />} />
+            <Route path="/registro" element={<Navigate to="/login" replace />} />
+            <Route path="/register" element={<Navigate to="/login" replace />} />
             <Route path="/portada" element={<AnimeAuthPage previewMode={true} />} />
             <Route path="/anime" element={<AnimeAuthPage previewMode={true} />} />
             <Route path="/inicio" element={<Navigate to="/dashboard" replace />} />

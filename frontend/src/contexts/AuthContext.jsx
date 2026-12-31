@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { supabase, isSupabaseAvailable, isDemoMode, SUPABASE_MISSING_MSG } from '../lib/supabase';
 import { useSeedData } from '../hooks/useSeedData';
 import { createPersistentMockUser, clearDemoLocalData } from '../lib/demoUser';
-import { deriveMailboxLocalPart, isMihaMailboxOwner } from '../lib/mihaMailbox';
+import { isMihaMailboxOwner } from '../lib/mihaMailbox';
 import { ensureMailboxProfile } from '../lib/mailboxService';
 import logger from '../lib/logger';
 
@@ -153,39 +153,14 @@ export function AuthProvider({ children }) {
         return { success: true, message: 'Cuenta creada (modo desarrollo)' };
       }
 
-      // El buzón @miha.es es solo de Miha Casimiro Marín: si esta cuenta es
-      // la suya, su dirección personal (miha@miha.es) queda en metadatos.
-      const mailboxCandidate = {
-        email,
-        user_metadata: { full_name: cleanName, username: cleanName },
+      // Seguridad: el registro público está CERRADO. Esta Agenda es
+      // personal de Miha y solo debe entrar su cuenta ya creada. El modo
+      // demo local (sin Supabase, arriba) se mantiene para desarrollo.
+      // Cierre definitivo en el servidor: ver docs/SEGURIDAD.md.
+      return {
+        success: false,
+        error: 'El registro de cuentas está cerrado: esta Agenda es personal. Entra con tu cuenta.',
       };
-      const isMailboxOwnerAccount = isMihaMailboxOwner(mailboxCandidate);
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            ...(cleanName ? { full_name: cleanName, username: cleanName } : {}),
-            ...(isMailboxOwnerAccount
-              ? { miha_mailbox_localpart: deriveMailboxLocalPart(mailboxCandidate) }
-              : {}),
-          },
-        },
-      });
-
-      if (error) throw error;
-      if (data?.session && data?.user) {
-        const nextUser = {
-          id: data.user.id,
-          email: data.user.email,
-          user_metadata: data.user.user_metadata || {},
-          app_metadata: data.user.app_metadata || {},
-        };
-        setUser(nextUser);
-        scheduleMailboxEnsure(nextUser);
-        return { success: true };
-      }
-      return { success: true, message: 'Revisa tu email para confirmar la cuenta' };
     } catch (error) {
       return { success: false, error: error.message };
     }
