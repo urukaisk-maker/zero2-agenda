@@ -372,7 +372,7 @@
       <li><input type="checkbox" id="c8"><label for="c8">Añadí la Agenda a la pantalla principal del móvil.</label></li>
     </ul>
     <div class="btnrow">
-      <button class="print" type="button" onclick="window.print()">🖨️ Imprimir / guardar esta guía</button>
+      <button class="print" type="button" id="printGuide">🖨️ Imprimir / guardar esta guía</button>
     </div>
   </section>
 
@@ -418,6 +418,10 @@
       });
     });
   })();
+
+  // Botón imprimir (sin onclick: la CSP bloquea los handlers inline)
+  var printBtn = document.getElementById('printGuide');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
 </script>
 </body>
 </html>
